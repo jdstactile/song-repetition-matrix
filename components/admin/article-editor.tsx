@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
 import type { EditableArticle } from '@/lib/content/editable';
 import { td, InlineToolbar } from './inline-editing';
+import { Button } from '@/components/graphical';
+import { LabScope } from '@/components/labs/lab-shell';
 
 // Inline WYSIWYG article editor. The page renders exactly like the real writings
 // article; the text is edited in place (contentEditable). Rich body ↔ markdown is
@@ -41,6 +43,7 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
   const titledRef = useRef<HTMLParagraphElement>(null);
   const postedRef = useRef<HTMLParagraphElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const heroInputRef = useRef<HTMLInputElement>(null);
 
   // Turn on contentEditable via the DOM (React 19 doesn't reliably SSR the bare
   // attribute) and initialise the rich body once, client-side, to avoid mismatch.
@@ -75,13 +78,21 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
     if (res.ok) setHeroImage((await res.json()).path);
   }
 
+  // The article surface below mirrors the production writings page on purpose
+  // (it's a WYSIWYG), so only the editor chrome — toolbar, Save, status, image
+  // control — takes the lab theme.
   return (
+    <LabScope>
     <main className="relative min-h-dvh w-full px-6 md:px-16 pt-10 pb-24 bg-[#0B0B0B] text-[#EDEAE0] font-sans">
       <style dangerouslySetInnerHTML={{ __html: BODY_CSS }} />
 
       <InlineToolbar>
-        {status && <span className="font-mono text-[11px] opacity-70">{status}</span>}
-        <button onClick={save} className="rounded-full bg-[#2CA152] px-4 py-1.5 font-sans text-sm text-black">Save</button>
+        {status && (
+          <span className="lab-meta" role="status">
+            {status}
+          </span>
+        )}
+        <Button variant="primary" onClick={save}>Save</Button>
       </InlineToolbar>
 
       {/* The real article layout — everything below is edited in place */}
@@ -98,11 +109,19 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
         <div className="mt-12">
           {heroImage
             ? <img src={heroImage} alt="" className="w-full rounded-lg" />
-            : <div className="rounded-lg border border-dashed border-white/15 py-10 text-center font-mono text-[11px] uppercase tracking-widest opacity-40">no hero image</div>}
-          <label className="mt-2 inline-block cursor-pointer font-mono text-[11px] uppercase tracking-widest opacity-50 hover:opacity-100">
-            {heroImage ? 'replace image' : 'add image'}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadHero(e.target.files[0])} />
-          </label>
+            : <div className="lab-well"><p className="lab-meta py-10 text-center">No hero image</p></div>}
+          <Button variant="ghost" className="mt-2" onClick={() => heroInputRef.current?.click()}>
+            {heroImage ? 'Replace image' : 'Add image'}
+          </Button>
+          <input
+            ref={heroInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => e.target.files?.[0] && uploadHero(e.target.files[0])}
+          />
         </div>
 
         <hr className="my-12 border-0 border-t" style={{ borderColor: RULE }} />
@@ -140,5 +159,6 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
         </div>
       </div>
     </main>
+    </LabScope>
   );
 }

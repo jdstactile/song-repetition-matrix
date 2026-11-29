@@ -1,0 +1,130 @@
+/* JdS System (Graphical) for the internal labs under /admin.
+   Loaded only by app/admin/layout.tsx, so the public site never pays for it.
+
+   The Graphical stylesheet goes into Tailwind's `components` layer: it still
+   beats preflight (`base`), and a Tailwind utility placed on a themed part
+   (`utilities`) can still override it, which is the precedence its zero-
+   specificity reset was written for. Unlayered, its `margin: 0; padding: 0`
+   reset would beat every spacing utility inside the lab scope. */
+@import '../../components/graphical/styles.css' layer(components);
+
+/* ---- Lab scaffolding ------------------------------------------------------
+   Custom markup only. Every value is a theme variable set by GraphicalProvider
+   (see gui/themes/jds-system.md for the resolved tables). */
+
+.lab-page {
+  min-height: 100dvh;
+  background: var(--cte-canvas);
+  color: var(--cte-text);
+  font-family: var(--font-body);
+  font-weight: var(--weight-body-regular);
+  font-size: var(--size-s);
+  line-height: var(--line-s);
+  letter-spacing: var(--letter-spacing-s);
+  text-wrap: pretty;
+  /* Galeria ships no 600; render the nearest real face instead of a faux bold. */
+  font-synthesis-weight: none;
+  padding: var(--space-xl) var(--space-m) var(--space-xxl);
+}
+@media (min-width: 768px) {
+  .lab-page {
+    padding-inline: var(--space-xxl);
+  }
+}
+
+.lab-title {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-medium);
+  font-size: var(--display-size-xl);
+  line-height: var(--display-line-xl);
+  letter-spacing: var(--display-letter-spacing-xl);
+}
+
+.lab-heading {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-medium);
+  font-size: var(--display-size-m);
+  line-height: var(--display-line-m);
+  letter-spacing: var(--display-letter-spacing-m);
+}
+
+.lab-copy {
+  color: var(--cte-text-muted);
+  max-width: 44rem;
+}
+
+/* Small metadata: code paths, counts, status, captions. */
+.lab-meta {
+  font-family: var(--font-data);
+  font-weight: var(--weight-data-regular);
+  font-size: var(--size-xxs);
+  line-height: var(--line-xxs);
+  letter-spacing: var(--letter-spacing-xxs);
+  color: var(--cte-text-muted);
+}
+
+.lab-code {
+  font-family: var(--font-data);
+  font-size: 0.9em;
+}
+
+.lab-stack-xxs > * + * { margin-top: var(--space-xxs); }
+.lab-stack-xs > * + * { margin-top: var(--space-xs); }
+.lab-stack-s > * + * { margin-top: var(--space-s); }
+.lab-stack-l > * + * { margin-top: var(--space-l); }
+.lab-stack-xl > * + * { margin-top: var(--space-xl); }
+
+.lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* Link cards on the index. Theme edges are shadows, never CSS borders. */
+.lab-card {
+  display: block;
+  border: 0;
+  border-radius: var(--radius-m);
+  padding: var(--space-s) var(--space-m);
+  background: var(--cte-surface);
+  box-shadow: var(--border-shadow-s), var(--shadow-s);
+  color: var(--cte-text);
+  text-decoration: none;
+  transition: background-color var(--motion-duration) var(--motion-easing);
+}
+.lab-card:hover {
+  background: var(--neutral-3);
+}
+.lab-card:focus-visible {
+  outline: 2px solid var(--cte-focus);
+  outline-offset: 2px;
+}
+
+/* A specimen well: a theme-surface frame around a fill that encodes something
+   real (e.g. the notebook paper a stamp sits on), passed inline. The theme has
+   zero-width edges, so the surface itself is the frame. */
+.lab-well {
+  border-radius: var(--radius-m);
+  background: var(--cte-surface);
+  padding: var(--space-xxs);
+}
+.lab-well > * {
+  border-radius: var(--radius-s);
+}
+
+.lab-pre {
+  overflow-x: auto;
+  border-radius: var(--radius-s);
+  padding: var(--space-s);
+  background: var(--cte-surface);
+  color: var(--cte-text-muted);
+  font-family: var(--font-data);
+  font-size: var(--size-xxs);
+  line-height: var(--line-xxs);
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-card { transition: none; }
+}
