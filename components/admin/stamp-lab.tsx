@@ -8,10 +8,10 @@ import { GREETINGS, greetingFor, type StampFont } from '@/lib/guestbook/greeting
 import { STAMP_DEFAULTS, NOTEBOOK_DEFAULTS, type NotebookDesign, type StampDesign } from '@/lib/guestbook/design';
 import { BRAND_ORDER, type BrandColor } from '@/lib/brand';
 import { STAMP_STYLES, type Stamp, type StampStyle } from '@/lib/guestbook/types';
+import { Button, Collapsible, Tabs, ThemedIcon, Toggle, ToggleGroup } from '@/components/graphical';
+import { LabShell } from '@/components/labs/lab-shell';
 
-const FG = '#EDEAE0';
-const MUTED = 'rgba(237,234,224,0.5)';
-const RULE = 'rgba(237,234,224,0.14)';
+type LabTab = 'tiers' | 'countries' | 'notebook' | 'styles';
 
 // One representative country per font tier, so every branch of SCRIPT_FONTS is
 // on screen at once — that's the whole point of the lab. If a script renders as
@@ -53,7 +53,7 @@ function makeStamp(country: string, i: number, color?: BrandColor, style: StampS
 }
 
 export function StampLab() {
-  const [tab, setTab] = useState<'tiers' | 'countries' | 'notebook' | 'styles'>('styles');
+  const [tab, setTab] = useState<LabTab>('styles');
   // Which design the grids render. The notebook tab always mixes them all,
   // since that's what a real spread looks like.
   const [style, setStyle] = useState<StampStyle>('bengali');
@@ -149,126 +149,116 @@ export function StampLab() {
   const exportJson = JSON.stringify({ stamp: stampDesign, notebook: notebookDesign }, null, 2);
 
   return (
-    <main className="min-h-dvh px-6 py-10 md:px-12" style={{ backgroundColor: '#0B0B0B', color: FG }}>
+    <LabShell>
       <StampDefs design={stampDesign} />
 
-      <header className="mx-auto max-w-6xl">
-        <p className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: MUTED }}>
-          Local only · not reachable in production
-        </p>
-        <h1 className="mt-2 font-pixel text-3xl md:text-4xl">Stamp lab</h1>
-        <p className="mt-3 max-w-2xl font-sans text-base" style={{ color: MUTED }}>
-          Every stamp design and the notebook shell, driven by the dialkit panel (top
-          right). Tune, then hit <em>Copy design JSON</em> and paste it back — the values
-          map 1:1 onto <code>STAMP_DEFAULTS</code> / <code>NOTEBOOK_DEFAULTS</code> in{' '}
-          <code>lib/guestbook/design.ts</code>.
-        </p>
+      <Tabs.Root value={tab} onValueChange={(v) => setTab(v as LabTab)} className="mx-auto max-w-6xl">
+        <header className="lab-stack-xs">
+          <p className="lab-meta">Local only · not reachable in production</p>
+          <h1 className="lab-title">Stamp lab</h1>
+          <p className="lab-copy">
+            Every stamp design and the notebook shell, driven by the dialkit panel (top
+            right). Tune, then hit <em>Copy design JSON</em> and paste it back — the values
+            map 1:1 onto <code className="lab-code">STAMP_DEFAULTS</code> /{' '}
+            <code className="lab-code">NOTEBOOK_DEFAULTS</code> in{' '}
+            <code className="lab-code">lib/guestbook/design.ts</code>.
+          </p>
+        </header>
 
-        <nav className="mt-6 flex flex-wrap gap-2">
-          {(
-            [
-              ['styles', 'All 4 styles × 4 colours'],
-              ['tiers', 'Font tiers (12)'],
-              ['countries', `All countries (${Object.keys(GREETINGS).length})`],
-              ['notebook', 'Notebook'],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setTab(k)}
-              className="font-mono text-[10px] uppercase tracking-[0.2em] px-3 py-2 transition-opacity hover:opacity-70"
-              style={{
-                border: `1px solid ${RULE}`,
-                backgroundColor: tab === k ? 'rgba(237,234,224,0.1)' : 'transparent',
-              }}
-            >
-              {label}
-            </button>
-          ))}
-          <span className="mx-1 self-center font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: MUTED }}>
-            style
-          </span>
-          {STAMP_STYLES.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStyle(st)}
-              className="font-mono text-[10px] uppercase tracking-[0.2em] px-3 py-2 transition-opacity hover:opacity-70"
-              style={{
-                border: `1px solid ${RULE}`,
-                backgroundColor: style === st ? 'rgba(237,234,224,0.1)' : 'transparent',
-              }}
-            >
-              {st}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard?.writeText(exportJson)}
-            className="font-mono text-[10px] uppercase tracking-[0.2em] px-3 py-2 transition-opacity hover:opacity-70"
-            style={{ border: `1px solid ${RULE}` }}
+        <div className="lab-row" style={{ marginTop: 'var(--space-m)' }}>
+          <Tabs.List aria-label="View">
+            {(
+              [
+                ['styles', 'All 4 styles × 4 colours'],
+                ['tiers', 'Font tiers (12)'],
+                ['countries', `All countries (${Object.keys(GREETINGS).length})`],
+                ['notebook', 'Notebook'],
+              ] as const
+            ).map(([k, label]) => (
+              <Tabs.Tab key={k} value={k}>
+                {label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </div>
+
+        <div className="lab-row" style={{ marginTop: 'var(--space-xs)' }}>
+          <ToggleGroup
+            aria-label="Stamp style"
+            value={[style]}
+            // Single choice: ignore the empty value a second press would send.
+            onValueChange={(v) => v[0] && setStyle(v[0] as StampStyle)}
           >
+            {STAMP_STYLES.map((st) => (
+              <Toggle key={st} value={st}>
+                {st}
+              </Toggle>
+            ))}
+          </ToggleGroup>
+          <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(exportJson)}>
             Copy design JSON
-          </button>
-        </nav>
-      </header>
+          </Button>
+        </div>
 
-      <div className="mx-auto mt-10 max-w-6xl">
-        {tab === 'notebook' && (
-          <NotebookPreview stampDesign={stampDesign} notebookDesign={notebookDesign} />
-        )}
+        <div style={{ marginTop: 'var(--space-xl)' }}>
+          <Tabs.Panel value="notebook">
+            <NotebookPreview stampDesign={stampDesign} notebookDesign={notebookDesign} />
+          </Tabs.Panel>
+          <Tabs.Panel value="styles">
+            <StampGrid stamps={styleMatrix} design={stampDesign} paper={notebookDesign.pageColor} showTier />
+          </Tabs.Panel>
+          <Tabs.Panel value="tiers">
+            <StampGrid stamps={tierStamps} design={stampDesign} paper={notebookDesign.pageColor} showTier />
+          </Tabs.Panel>
+          <Tabs.Panel value="countries">
+            <StampGrid stamps={allStamps} design={stampDesign} paper={notebookDesign.pageColor} />
+          </Tabs.Panel>
+        </div>
 
-        {tab === 'styles' && <StampGrid stamps={styleMatrix} design={stampDesign} showTier />}
-
-        {tab === 'tiers' && (
-          <StampGrid stamps={tierStamps} design={stampDesign} showTier />
-        )}
-
-        {tab === 'countries' && <StampGrid stamps={allStamps} design={stampDesign} />}
-      </div>
-
-      <details className="mx-auto mt-14 max-w-6xl" style={{ borderTop: `1px solid ${RULE}` }}>
-        <summary className="cursor-pointer py-4 font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: MUTED }}>
-          Design JSON
-        </summary>
-        <pre
-          className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed"
-          style={{ backgroundColor: 'rgba(237,234,224,0.04)', color: MUTED }}
-        >
-          {exportJson}
-        </pre>
-      </details>
-    </main>
+        <Collapsible.Root style={{ marginTop: 'var(--space-xxl)' }}>
+          <Collapsible.Trigger>
+            Design JSON
+            <Collapsible.Indicator>
+              <ThemedIcon name="chevronRight" />
+            </Collapsible.Indicator>
+          </Collapsible.Trigger>
+          <Collapsible.Panel>
+            <pre className="lab-pre">{exportJson}</pre>
+          </Collapsible.Panel>
+        </Collapsible.Root>
+      </Tabs.Root>
+    </LabShell>
   );
 }
 
 function StampGrid({
   stamps,
   design,
+  paper,
   showTier = false,
 }: {
   stamps: Stamp[];
   design: StampDesign;
+  /** The notebook's page colour, so the dial tunes the wells too. */
+  paper: string;
   showTier?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-[var(--space-m)] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {stamps.map((s) => (
-        <figure key={s.id} className="flex flex-col items-center gap-3">
-          {/* Each cell gets its own dark square so a stamp is judged against the
-              paper it'll actually sit on, not against the page background. */}
-          <div
-            className="relative grid aspect-square w-full place-items-center"
-            style={{ backgroundColor: '#0E0E0E', border: `1px solid ${RULE}` }}
-          >
-            <div className="h-[78%] w-[78%]">
-              <GuestbookStamp stamp={s} design={design} />
+        <figure key={s.id} className="flex flex-col items-center gap-[var(--space-xs)]">
+          {/* Each cell gets its own square of notebook paper so a stamp is judged
+              against what it'll actually sit on, not against the page background. */}
+          <div className="lab-well w-full">
+            <div className="relative grid aspect-square w-full place-items-center" style={{ backgroundColor: paper }}>
+              <div className="h-[78%] w-[78%]">
+                <GuestbookStamp stamp={s} design={design} />
+              </div>
             </div>
           </div>
-          <figcaption className="text-center">
-            <span className="block font-sans text-sm">{s.line}</span>
-            <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: MUTED }}>
+          <figcaption className="lab-stack-xxs text-center">
+            <span className="block">{s.line}</span>
+            <span className="lab-meta block">
               {s.country}
               {showTier ? ` · ${s.font}` : ''} · {s.color} · {s.style}
             </span>
@@ -333,41 +323,21 @@ function NotebookPreview({
         ))}
       </Notebook>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        <LabButton onClick={() => flip('prev')} disabled={!!turning}>
+      <div className="lab-row" style={{ marginTop: 'var(--space-l)' }}>
+        <Button variant="outline" onClick={() => flip('prev')} disabled={!!turning}>
           ← Turn back
-        </LabButton>
-        <LabButton onClick={() => flip('next')} disabled={!!turning}>
+        </Button>
+        <Button variant="outline" onClick={() => flip('next')} disabled={!!turning}>
           Turn over →
-        </LabButton>
-        <LabButton onClick={() => setCount((c) => Math.max(0, c - 4))}>Fewer stamps</LabButton>
-        <LabButton onClick={() => setCount((c) => Math.min(42, c + 4))}>More stamps</LabButton>
-        <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: MUTED }}>
-          {spread.length} on the spread
-        </span>
+        </Button>
+        <Button variant="outline" onClick={() => setCount((c) => Math.max(0, c - 4))}>
+          Fewer stamps
+        </Button>
+        <Button variant="outline" onClick={() => setCount((c) => Math.min(42, c + 4))}>
+          More stamps
+        </Button>
+        <span className="lab-meta">{spread.length} on the spread</span>
       </div>
     </>
-  );
-}
-
-function LabButton({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="font-mono text-[10px] uppercase tracking-[0.2em] px-3 py-2 transition-opacity disabled:opacity-30 hover:opacity-70"
-      style={{ border: `1px solid ${RULE}`, color: FG }}
-    >
-      {children}
-    </button>
   );
 }

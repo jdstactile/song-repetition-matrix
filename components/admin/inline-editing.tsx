@@ -2,6 +2,9 @@
 
 import type { ReactNode } from 'react';
 import TurndownService from 'turndown';
+import { ArrowLeft, Bold, Heading2, Italic, Link2, List, ListOrdered, Quote, RemoveFormatting } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Toolbar } from '@/components/graphical';
 
 export const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', emDelimiter: '*', codeBlockStyle: 'fenced' });
 
@@ -9,29 +12,57 @@ export function exec(cmd: string, value?: string) {
   document.execCommand(cmd, false, value);
 }
 
-function Btn({ label, title, onClick }: { label: string; title: string; onClick: () => void }) {
-  return (
-    <button title={title} onMouseDown={(e) => { e.preventDefault(); onClick(); }}
-      className="rounded px-2 py-1 font-sans text-sm text-[#EDEAE0]/80 hover:bg-white/10">{label}</button>
-  );
-}
+const ACTIONS: { icon: LucideIcon; label: string; run: () => void }[] = [
+  { icon: Bold, label: 'Bold (⌘B)', run: () => exec('bold') },
+  { icon: Italic, label: 'Italic (⌘I)', run: () => exec('italic') },
+  { icon: Heading2, label: 'Heading', run: () => exec('formatBlock', 'h2') },
+  { icon: List, label: 'Bulleted list', run: () => exec('insertUnorderedList') },
+  { icon: ListOrdered, label: 'Numbered list', run: () => exec('insertOrderedList') },
+  { icon: Quote, label: 'Quote', run: () => exec('formatBlock', 'blockquote') },
+  {
+    icon: Link2,
+    label: 'Add link',
+    run: () => {
+      const u = prompt('URL');
+      if (u) exec('createLink', u);
+    },
+  },
+  { icon: RemoveFormatting, label: 'Clear formatting', run: () => exec('removeFormat') },
+];
 
 // Global formatting toolbar — execCommand acts on whichever contentEditable region
 // currently holds the selection, so one toolbar serves every editable body.
+// Must render inside a LabScope (JdS System theme).
 export function InlineToolbar({ children }: { children?: ReactNode }) {
   return (
-    <div className="sticky top-0 z-30 -mx-6 md:-mx-16 mb-6 flex items-center gap-1 border-b border-white/10 bg-[#0B0B0B]/90 px-6 md:px-16 py-2 backdrop-blur">
-      <a href="/admin" className="mr-2 font-mono text-[11px] uppercase tracking-widest opacity-50 hover:opacity-100">← index</a>
-      <span className="mx-2 h-4 w-px bg-white/15" />
-      <Btn label="B" title="Bold (⌘B)" onClick={() => exec('bold')} />
-      <Btn label="i" title="Italic (⌘I)" onClick={() => exec('italic')} />
-      <Btn label="H" title="Heading" onClick={() => exec('formatBlock', 'h2')} />
-      <Btn label="•" title="Bulleted list" onClick={() => exec('insertUnorderedList')} />
-      <Btn label="1." title="Numbered list" onClick={() => exec('insertOrderedList')} />
-      <Btn label="❝" title="Quote" onClick={() => exec('formatBlock', 'blockquote')} />
-      <Btn label="link" title="Add link" onClick={() => { const u = prompt('URL'); if (u) exec('createLink', u); }} />
-      <Btn label="⌫fmt" title="Clear formatting" onClick={() => exec('removeFormat')} />
-      <div className="ml-auto flex items-center gap-3">{children}</div>
+    <div className="sticky top-0 z-30 -mx-6 mb-6 flex items-center gap-[var(--space-xs)] bg-[var(--cte-canvas)] px-6 py-[var(--space-xxs)] md:-mx-16 md:px-16">
+      <Toolbar.Root aria-label="Formatting">
+        <Toolbar.Link href="/admin">
+          <ArrowLeft size="1em" aria-hidden />
+          Index
+        </Toolbar.Link>
+        <Toolbar.Separator />
+        {ACTIONS.map(({ icon: Icon, label, run }) => (
+          <Toolbar.Button
+            key={label}
+            aria-label={label}
+            title={label}
+            // mousedown + preventDefault keeps the text selection in the editable
+            // region; a click would move focus to the button first.
+            onMouseDown={(e) => {
+              e.preventDefault();
+              run();
+            }}
+            // Keyboard users (roving focus) activate with Enter/Space → click.
+            onClick={(e) => {
+              if (e.detail === 0) run();
+            }}
+          >
+            <Icon size="1em" aria-hidden />
+          </Toolbar.Button>
+        ))}
+      </Toolbar.Root>
+      <div className="ml-auto flex items-center gap-[var(--space-xs)]">{children}</div>
     </div>
   );
 }
