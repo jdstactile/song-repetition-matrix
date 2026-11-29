@@ -1,20 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { Shuffle } from 'lucide-react';
+import { Button, Fieldset, Meter, Separator, Slider, Switch, ThemedIcon, Toggle, ToggleGroup } from '@/components/graphical';
+import { LabShell } from '@/components/labs/lab-shell';
 import { GlitchLoader, type GlitchFrameInfo, type LoaderPhase } from '@/components/loader-lab/glitch-loader';
 import { GLITCH_PRESETS, type GlitchPresetName } from '@/components/loader-lab/glitch-engine';
 import { createLcdSwinger } from '@/components/loader-lab/lcd-swinger';
 import { PalettePicker } from '@/components/loader-lab/palette-picker';
 import { TUBE_RIG_INFO, TUBE_RIGS, type TubeOptions, type TubeRig } from '@/components/loader-lab/neon-tube';
-import { LOADER_GREEN, resolvePalette, type FrameSource, type LoaderPalette } from '@/components/loader-lab/shared';
+import { resolvePalette, type FrameSource, type LoaderPalette } from '@/components/loader-lab/shared';
 
-const FG = '#EDEAE0';
-const MUTED = 'rgba(237,234,224,0.5)';
-const FAINT = 'rgba(237,234,224,0.28)';
-const RULE = 'rgba(237,234,224,0.12)';
-const G = LOADER_GREEN;
-
-const LABEL = 'font-mono text-[10px] uppercase tracking-[0.22em]';
 const PHASES: LoaderPhase[] = ['enter', 'loop', 'exit', 'done'];
 
 type SourceName = 'lcd' | 'segment' | 'solid';
@@ -76,7 +72,7 @@ export function GlitchLab() {
   const [phase, setPhase] = useState<LoaderPhase>('enter');
   const kRef = useRef<HTMLSpanElement | null>(null);
   const tRef = useRef<HTMLSpanElement | null>(null);
-  const meterRef = useRef<HTMLSpanElement | null>(null);
+  const meterRef = useRef<HTMLDivElement | null>(null);
 
   const replay = useCallback(() => {
     setReady(false);
@@ -111,7 +107,7 @@ export function GlitchLab() {
   const onFrame = useCallback((f: GlitchFrameInfo) => {
     if (kRef.current) kRef.current.textContent = f.k.toFixed(2);
     if (tRef.current) tRef.current.textContent = f.t.toFixed(1).padStart(4, '0');
-    if (meterRef.current) meterRef.current.style.transform = `scaleX(${f.k})`;
+    setMeter(meterRef.current, f.k);
   }, []);
 
   const palette = useMemo(() => resolvePalette(s.color), [s.color]);
@@ -137,128 +133,119 @@ export function GlitchLab() {
   };
 
   return (
-    <main className="min-h-dvh px-6 py-10 md:px-12" style={{ backgroundColor: '#0B0B0B', color: FG }}>
+    <LabShell>
       <style>{PAGE_IN_CSS}</style>
-      <header className="mx-auto max-w-[1400px]">
-        <p className={LABEL} style={{ color: MUTED }}>
-          dev only · loader lab · /admin/glitch-lab
-        </p>
-        <h1 className="mt-2 font-pixel text-3xl md:text-4xl">Glitch lab</h1>
-        <p className="mt-3 max-w-2xl font-sans text-base" style={{ color: MUTED }}>
-          Page-loader corruption for the LCD swinger. Every preset steps rather than eases: one seeded frame per step,
-          held, then the next. Calm holds, short violent bursts, green only.
-        </p>
-        <p className={`mt-4 ${LABEL}`} style={{ color: FAINT }}>
-          <Kbd>R</Kbd> replay <span className="mx-2">·</span> <Kbd>S</Kbd> reshuffle seed
-        </p>
-      </header>
+      <div className="mx-auto max-w-[1400px]">
+        <header className="lab-stack-xs">
+          <p className="lab-meta">Dev only · loader lab · /admin/glitch-lab</p>
+          <h1 className="lab-title">Glitch lab</h1>
+          <p className="lab-copy">
+            Page-loader corruption for the LCD swinger. Every preset steps rather than eases: one seeded frame per step,
+            held, then the next. Calm holds, short violent bursts, green only.
+          </p>
+          <p className="lab-meta lab-row">
+            <span>
+              <Kbd>R</Kbd> replay
+            </span>
+            <span>
+              <Kbd>S</Kbd> reshuffle seed
+            </span>
+          </p>
+        </header>
 
-      {/* ---- 01 · Focus stage ---- */}
-      <section className="mx-auto mt-10 max-w-[1400px]">
-        <SectionHead index="01" title="Full-page loader" note="enter → loop → exit, then the page glitches in" />
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3" style={{ borderBottom: `1px solid ${RULE}` }}>
-              <ol className="flex items-center gap-1" aria-label="Loader phase">
-                {PHASES.map((p, i) => {
-                  const active = p === phase;
-                  const past = PHASES.indexOf(phase) > i;
-                  return (
-                    <li key={p} className="flex items-center gap-1">
-                      <span
-                        className={`${LABEL} px-2 py-1`}
-                        style={{
-                          color: active ? G.bg : past ? G.mid : FAINT,
-                          backgroundColor: active ? G.hot : 'transparent',
-                          boxShadow: active ? 'none' : `inset 0 0 0 1px ${past ? 'rgba(44,161,82,0.35)' : RULE}`,
-                        }}
-                      >
-                        {p}
-                      </span>
-                      {i < PHASES.length - 1 && <span style={{ color: FAINT }} className="font-mono text-[10px]">→</span>}
+        {/* ---- Focus stage ---- */}
+        <section aria-labelledby="glab-stage" className="lab-stack-s" style={{ marginTop: 'var(--space-xxl)' }}>
+          <SectionHead id="glab-stage" title="Full-page loader" note="enter → loop → exit, then the page glitches in" />
+          <div className="grid gap-[var(--space-xl)] lg:grid-cols-[minmax(0,1fr)_360px]">
+            {/* Sticky so the stage stays in view while scrolling the (long) controls. */}
+            <div className="lab-stack-s min-w-0 self-start lg:sticky lg:top-[var(--space-m)]">
+              <div className="lab-row">
+                <ol className="lab-row" aria-label="Loader phase" style={{ gap: 'var(--space-xxs)' }}>
+                  {PHASES.map((p, i) => (
+                    <li key={p} className="lab-row" style={{ gap: 'var(--space-xxs)' }}>
+                      <PhaseChip state={p === phase ? 'active' : PHASES.indexOf(phase) > i ? 'past' : 'next'}>{p}</PhaseChip>
+                      {i < PHASES.length - 1 && (
+                        <span className="lab-meta" aria-hidden>
+                          →
+                        </span>
+                      )}
                     </li>
-                  );
-                })}
-              </ol>
-              <Readout label="t">
-                <span ref={tRef}>00.0</span>s
-              </Readout>
-              <Readout label="k">
-                <span ref={kRef}>0.00</span>
-              </Readout>
-              <span className="relative hidden h-1.5 w-24 sm:block" style={{ backgroundColor: G.ghost }} aria-hidden>
-                <span
-                  ref={meterRef}
-                  className="absolute inset-0 origin-left"
-                  style={{ backgroundColor: G.hot, transform: 'scaleX(0)' }}
-                />
-              </span>
-              <span className="flex-1" />
-              <button
-                type="button"
-                onClick={replay}
-                className={`${LABEL} px-3 py-2 transition-colors hover:bg-[#6CFF9A] hover:text-[#020604] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A]`}
-                style={{ boxShadow: `inset 0 0 0 1px ${G.mid}`, color: G.hot }}
-              >
-                ↻ Replay enter → loop → exit
-              </button>
+                  ))}
+                </ol>
+                <Readout label="t">
+                  <span ref={tRef}>00.0</span>s
+                </Readout>
+                <Readout label="k">
+                  <span ref={kRef}>0.00</span>
+                </Readout>
+                <KMeter ref={meterRef} className="hidden sm:flex" style={{ width: '6rem' }} />
+                <span className="flex-1" />
+                <Button variant="primary" onClick={replay}>
+                  <ThemedIcon name="rotateLeft" aria-hidden />
+                  Replay enter → loop → exit
+                </Button>
+              </div>
+
+              {/* The stage itself is artwork: the public site's dark page under the loader. */}
+              <div className="lab-well">
+                <div className="relative aspect-[16/10] w-full overflow-hidden" style={{ backgroundColor: SITE_BG }}>
+                  <FakePage key={`page-${run}`} variant={phase === 'enter' ? 'from' : 'to'} revealed={phase === 'done'} />
+                  {phase !== 'done' && (
+                    <GlitchLoader
+                      key={run}
+                      fill
+                      preset={s.preset}
+                      size={s.size}
+                      done={ready}
+                      minLoop={400}
+                      onPhase={setPhase}
+                      onFrame={onFrame}
+                      label="Loading page"
+                      {...shared}
+                    />
+                  )}
+                  <span
+                    className="lab-meta pointer-events-none absolute"
+                    style={{ left: 'var(--space-xs)', bottom: 'var(--space-xs)' }}
+                  >
+                    {phase === 'done' ? 'page ready' : `loading · ${s.preset} · seed ${s.seed}`}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div
-              className="relative mt-4 aspect-[16/10] w-full overflow-hidden"
-              style={{ backgroundColor: '#0B0B0B', boxShadow: `inset 0 0 0 1px ${RULE}` }}
-            >
-              <FakePage key={`page-${run}`} variant={phase === 'enter' ? 'from' : 'to'} revealed={phase === 'done'} />
-              {phase !== 'done' && (
-                <GlitchLoader
-                  key={run}
-                  fill
-                  preset={s.preset}
-                  size={s.size}
-                  done={ready}
-                  minLoop={400}
-                  onPhase={setPhase}
-                  onFrame={onFrame}
-                  label="Loading page"
-                  {...shared}
-                />
-              )}
-              <span
-                className={`pointer-events-none absolute bottom-3 left-3 ${LABEL}`}
-                style={{ color: phase === 'done' ? FAINT : G.dim }}
-              >
-                {phase === 'done' ? 'page ready' : `loading · ${s.preset} · seed ${s.seed}`}
-              </span>
-            </div>
+            <Controls s={s} set={set} reshuffle={reshuffle} />
           </div>
+        </section>
 
-          <Controls s={s} set={set} reshuffle={reshuffle} />
-        </div>
-      </section>
+        {/* ---- Preset grid ---- */}
+        <section aria-labelledby="glab-presets" className="lab-stack-s" style={{ marginTop: 'var(--space-xxl)' }}>
+          <SectionHead id="glab-presets" title="Presets" note="every preset live · shared controls · paused offscreen" />
+          <div className="grid gap-[var(--space-m)] sm:grid-cols-2 lg:grid-cols-4">
+            {GLITCH_PRESETS.map((p, i) => (
+              <PresetCard
+                key={p.name}
+                index={i}
+                name={p.name}
+                label={p.label}
+                blurb={p.blurb}
+                active={p.name === s.preset}
+                onPick={() => set('preset', p.name)}
+                loaderProps={shared}
+              />
+            ))}
+          </div>
+        </section>
 
-      {/* ---- 02 · Preset grid ---- */}
-      <section className="mx-auto mt-16 max-w-[1400px]">
-        <SectionHead index="02" title="Presets" note="every preset live · shared controls · paused offscreen" />
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {GLITCH_PRESETS.map((p, i) => (
-            <PresetCard
-              key={p.name}
-              index={i}
-              name={p.name}
-              label={p.label}
-              blurb={p.blurb}
-              active={p.name === s.preset}
-              onPick={() => set('preset', p.name)}
-              loaderProps={shared}
-            />
-          ))}
-        </div>
-      </section>
-
-      <footer className={`mx-auto mt-16 max-w-[1400px] pt-4 ${LABEL}`} style={{ color: FAINT, borderTop: `1px solid ${RULE}` }}>
-        source · components/loader-lab/lcd-swinger.ts · engine · components/loader-lab/glitch-engine.ts
-      </footer>
-    </main>
+        <footer className="lab-stack-s" style={{ marginTop: 'var(--space-xxl)' }}>
+          <Separator />
+          <p className="lab-meta">
+            source · <code className="lab-code">components/loader-lab/lcd-swinger.ts</code> · engine ·{' '}
+            <code className="lab-code">components/loader-lab/glitch-engine.ts</code>
+          </p>
+        </footer>
+      </div>
+    </LabShell>
   );
 }
 
@@ -300,17 +287,26 @@ function PresetCard({
   loaderProps: SharedLoaderProps;
 }) {
   const [run, setRun] = useState(0);
-  const meterRef = useRef<HTMLSpanElement | null>(null);
-  const onFrame = useCallback((f: GlitchFrameInfo) => {
-    if (meterRef.current) meterRef.current.style.transform = `scaleX(${f.k})`;
-  }, []);
+  const meterRef = useRef<HTMLDivElement | null>(null);
+  const onFrame = useCallback((f: GlitchFrameInfo) => setMeter(meterRef.current, f.k), []);
 
   return (
+    // lab-card surface; the preset on stage takes the shared selected treatment.
     <figure
-      className="group flex flex-col"
-      style={{ boxShadow: `inset 0 0 0 1px ${active ? 'rgba(108,255,154,0.55)' : RULE}` }}
+      className="lab-card"
+      data-selected={active || undefined}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--space-xs)',
+        margin: 0,
+        padding: 'var(--space-xxs) var(--space-xxs) var(--space-s)',
+      }}
     >
-      <div className="relative aspect-square w-full overflow-hidden" style={{ backgroundColor: loaderProps.palette.bg }}>
+      <div
+        className="relative aspect-square w-full overflow-hidden"
+        style={{ backgroundColor: loaderProps.palette.bg, borderRadius: 'var(--radius-s)' }}
+      >
         <GlitchLoader
           key={run}
           fill
@@ -322,39 +318,29 @@ function PresetCard({
           // Cards differ from each other even on a shared seed.
           seed={loaderProps.seed * 31 + index}
         />
-        <span className="pointer-events-none absolute left-0 right-0 top-0 h-[2px]" style={{ backgroundColor: G.ghost }} aria-hidden>
-          <span ref={meterRef} className="absolute inset-0 origin-left" style={{ backgroundColor: G.hot, transform: 'scaleX(0)' }} />
-        </span>
       </div>
-      <figcaption className="flex items-start gap-3 px-3 py-3" style={{ borderTop: `1px solid ${RULE}` }}>
-        <span className={LABEL} style={{ color: FAINT }}>
-          {String(index + 1).padStart(2, '0')}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={`block ${LABEL}`} style={{ color: active ? G.hot : FG }}>
+      <figcaption className="flex flex-col gap-[var(--space-xs)]" style={{ paddingInline: 'var(--space-xs)' }}>
+        <KMeter ref={meterRef} style={{ width: '100%' }} />
+        <span className="lab-stack-xxs">
+          <span className="block" style={{ fontWeight: 'var(--weight-body-medium)' }}>
             {name}
           </span>
-          <span className="mt-1 block font-sans text-[13px] leading-snug" style={{ color: MUTED }}>
+          <span className="block" style={{ color: 'var(--cte-text-muted)' }}>
             {blurb}
           </span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          <button
-            type="button"
+        <span className="lab-row">
+          <Button
+            variant="ghost"
             onClick={() => setRun((r) => r + 1)}
-            className={`${LABEL} px-1.5 py-1 opacity-60 transition-opacity hover:opacity-100`}
             aria-label={`Replay ${label} enter`}
+            title="Replay enter"
           >
-            ↻
-          </button>
-          <button
-            type="button"
-            onClick={onPick}
-            className={`${LABEL} px-1.5 py-1 transition-opacity ${active ? '' : 'opacity-60 hover:opacity-100'}`}
-            style={{ color: active ? G.hot : FG }}
-          >
-            {active ? 'on stage' : 'stage'}
-          </button>
+            <ThemedIcon name="rotateLeft" aria-hidden />
+          </Button>
+          <Toggle aria-label={`Stage ${label}`} pressed={active} onPressedChange={(on) => on && onPick()}>
+            {active ? 'On stage' : 'Stage'}
+          </Toggle>
         </span>
       </figcaption>
     </figure>
@@ -373,15 +359,14 @@ function Controls({
   reshuffle: () => void;
 }) {
   return (
-    <aside className="flex flex-col gap-6 lg:pt-1" aria-label="Glitch controls">
+    <aside className="lab-stack-l min-w-0" aria-label="Glitch controls">
       <Group title="Source">
-        <div className="grid grid-cols-2 gap-1">
-          {(Object.keys(SOURCE_LABELS) as SourceName[]).map((k) => (
-            <Choice key={k} on={s.source === k} onClick={() => set('source', k)}>
-              {SOURCE_LABELS[k]}
-            </Choice>
-          ))}
-        </div>
+        <Choices
+          label="Source"
+          value={s.source}
+          onChange={(v) => set('source', v)}
+          options={(Object.keys(SOURCE_LABELS) as SourceName[]).map((k) => [k, SOURCE_LABELS[k]])}
+        />
       </Group>
 
       <Group title="Colour">
@@ -389,40 +374,39 @@ function Controls({
       </Group>
 
       <Group title="Neon tube">
-        <Toggle label="Sweep once mid-loop" on={s.squiggle} onChange={(v) => set('squiggle', v)} />
-        <div className="grid grid-cols-2 gap-1">
-          <Choice on={s.squiggleColors === 'figma'} onClick={() => set('squiggleColors', 'figma')}>
-            Figma gradient
-          </Choice>
-          <Choice on={s.squiggleColors === 'palette'} onClick={() => set('squiggleColors', 'palette')}>
-            Palette
-          </Choice>
-        </div>
-        <Slider label="Starts after" value={s.squiggleAt} min={0} max={2} step={0.1} onChange={(v) => set('squiggleAt', v)} fmt={(v) => `${v.toFixed(1)} s`} disabled={!s.squiggle} />
-        <div className="grid grid-cols-2 gap-1">
-          {TUBE_RIGS.map((r) => (
-            <Choice key={r} on={s.tubeRig === r} onClick={() => set('tubeRig', r)}>
-              {TUBE_RIG_INFO[r].label}
-            </Choice>
-          ))}
-        </div>
-        <Slider label="Sweep time" value={s.tubeDuration} min={0.8} max={3.5} step={0.1} onChange={(v) => set('tubeDuration', v)} fmt={(v) => `${v.toFixed(1)} s`} disabled={!s.squiggle} />
+        <SwitchRow label="Sweep once mid-loop" on={s.squiggle} onChange={(v) => set('squiggle', v)} />
+        <Choices
+          label="Tube colours"
+          value={s.squiggleColors}
+          onChange={(v) => set('squiggleColors', v)}
+          options={[
+            ['figma', 'Figma gradient'],
+            ['palette', 'Palette'],
+          ]}
+        />
+        <Range label="Starts after" value={s.squiggleAt} min={0} max={2} step={0.1} onChange={(v) => set('squiggleAt', v)} fmt={(v) => `${v.toFixed(1)} s`} disabled={!s.squiggle} />
+        <Choices
+          label="Tube rig"
+          value={s.tubeRig}
+          onChange={(v) => set('tubeRig', v)}
+          options={TUBE_RIGS.map((r) => [r, TUBE_RIG_INFO[r].label])}
+        />
+        <Range label="Sweep time" value={s.tubeDuration} min={0.8} max={3.5} step={0.1} onChange={(v) => set('tubeDuration', v)} fmt={(v) => `${v.toFixed(1)} s`} disabled={!s.squiggle} />
       </Group>
 
       <Group title="Preset">
-        <div className="grid grid-cols-2 gap-1">
-          {GLITCH_PRESETS.map((p) => (
-            <Choice key={p.name} on={p.name === s.preset} onClick={() => set('preset', p.name)}>
-              {p.name}
-            </Choice>
-          ))}
-        </div>
+        <Choices
+          label="Preset"
+          value={s.preset}
+          onChange={(v) => set('preset', v)}
+          options={GLITCH_PRESETS.map((p) => [p.name, p.name])}
+        />
       </Group>
 
       <Group title="Signal">
-        <Slider label="Intensity" value={s.intensity} min={0} max={1} step={0.01} onChange={(v) => set('intensity', v)} fmt={(v) => v.toFixed(2)} />
-        <Slider label="Step rate" value={s.stepFps} min={6} max={30} step={1} onChange={(v) => set('stepFps', v)} fmt={(v) => `${v} fps`} />
-        <Slider
+        <Range label="Intensity" value={s.intensity} min={0} max={1} step={0.01} onChange={(v) => set('intensity', v)} fmt={(v) => v.toFixed(2)} />
+        <Range label="Step rate" value={s.stepFps} min={6} max={30} step={1} onChange={(v) => set('stepFps', v)} fmt={(v) => `${v} fps`} />
+        <Range
           label="Burst every"
           value={s.burstEvery}
           min={0.6}
@@ -432,76 +416,66 @@ function Controls({
           fmt={(v) => `${v.toFixed(1)} s`}
           disabled={s.sustained}
         />
-        <div className="flex items-center justify-between">
-          <span className={LABEL} style={{ color: MUTED }}>
-            Seed <span style={{ color: FG }} className="tabular-nums">{String(s.seed).padStart(4, '0')}</span>
-          </span>
-          <button
-            type="button"
-            onClick={reshuffle}
-            className={`${LABEL} px-2 py-1 transition-colors hover:bg-white/10`}
-            style={{ boxShadow: `inset 0 0 0 1px ${RULE}` }}
-          >
+        <div className="lab-row justify-between">
+          <Readout label="Seed">{String(s.seed).padStart(4, '0')}</Readout>
+          <Button variant="secondary" onClick={reshuffle}>
+            <Shuffle size="1em" aria-hidden />
             Reshuffle
-          </button>
+          </Button>
         </div>
       </Group>
 
       <Group title="Frame">
-        <Slider label="Figure" value={s.size} min={80} max={420} step={10} onChange={(v) => set('size', v)} fmt={(v) => `${v} px`} />
-        <Slider label="Grain" value={s.grain} min={1} max={6} step={0.5} onChange={(v) => set('grain', v)} fmt={(v) => `${v} dpx`} />
-        <Slider label="Load time" value={s.loadMs} min={500} max={6000} step={100} onChange={(v) => set('loadMs', v)} fmt={(v) => `${(v / 1000).toFixed(1)} s`} />
+        <Range label="Figure" value={s.size} min={80} max={420} step={10} onChange={(v) => set('size', v)} fmt={(v) => `${v} px`} />
+        <Range label="Grain" value={s.grain} min={1} max={6} step={0.5} onChange={(v) => set('grain', v)} fmt={(v) => `${v} dpx`} />
+        <Range label="Load time" value={s.loadMs} min={500} max={6000} step={100} onChange={(v) => set('loadMs', v)} fmt={(v) => `${(v / 1000).toFixed(1)} s`} />
       </Group>
 
       <Group title="Overlay & mode">
-        <Toggle label="Scanlines" on={s.scanlines} onChange={(v) => set('scanlines', v)} />
-        <Toggle label="Grid / ticks" on={s.grid} onChange={(v) => set('grid', v)} />
-        <Toggle label="Sustained (no holds)" on={s.sustained} onChange={(v) => set('sustained', v)} />
-        <Toggle label="Reduced motion" on={s.reduced} onChange={(v) => set('reduced', v)} />
-        <Toggle label="Auto replay stage" on={s.autoReplay} onChange={(v) => set('autoReplay', v)} />
+        <SwitchRow label="Scanlines" on={s.scanlines} onChange={(v) => set('scanlines', v)} />
+        <SwitchRow label="Grid / ticks" on={s.grid} onChange={(v) => set('grid', v)} />
+        <SwitchRow label="Sustained (no holds)" on={s.sustained} onChange={(v) => set('sustained', v)} />
+        <SwitchRow label="Reduced motion" on={s.reduced} onChange={(v) => set('reduced', v)} />
+        <SwitchRow label="Auto replay stage" on={s.autoReplay} onChange={(v) => set('autoReplay', v)} />
       </Group>
     </aside>
   );
 }
 
-function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`${LABEL} truncate px-2 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A] ${on ? '' : 'hover:bg-white/5'}`}
-      style={{
-        color: on ? G.bg : FG,
-        backgroundColor: on ? G.hot : undefined,
-        boxShadow: on ? 'none' : `inset 0 0 0 1px ${RULE}`,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3">
-      <p className={LABEL} style={{ color: FAINT, borderBottom: `1px solid ${RULE}`, paddingBottom: 6 }}>
-        {title}
-      </p>
+    <Fieldset.Root>
+      <Fieldset.Legend>{title}</Fieldset.Legend>
       {children}
-    </div>
+    </Fieldset.Root>
   );
 }
 
-const RANGE =
-  'h-4 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-30 ' +
-  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#6CFF9A] ' +
-  '[&::-webkit-slider-runnable-track]:h-px [&::-webkit-slider-runnable-track]:bg-white/20 ' +
-  '[&::-webkit-slider-thumb]:-mt-[5.5px] [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-1.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-[#6CFF9A] ' +
-  '[&::-moz-range-track]:h-px [&::-moz-range-track]:bg-white/20 ' +
-  '[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-1.5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#6CFF9A]';
+/** Single-choice segmented control. A second press on the current item would
+ *  send an empty value; ignore it so there is always a selection. */
+function Choices<V extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: V;
+  onChange: (v: V) => void;
+  options: [V, string][];
+}) {
+  return (
+    <ToggleGroup aria-label={label} value={[value]} onValueChange={(v) => v[0] && onChange(v[0] as V)} className="flex-wrap">
+      {options.map(([k, text]) => (
+        <Toggle key={k} value={k}>
+          {text}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+}
 
-function Slider({
+function Range({
   label,
   value,
   min,
@@ -521,81 +495,114 @@ function Slider({
   disabled?: boolean;
 }) {
   return (
-    <label className="block">
-      <span className="flex items-baseline justify-between">
-        <span className={LABEL} style={{ color: MUTED }}>
-          {label}
-        </span>
-        <span className="font-mono text-[11px] tabular-nums" style={{ color: disabled ? FAINT : FG }}>
-          {fmt(value)}
-        </span>
-      </span>
-      <input
-        type="range"
-        className={RANGE}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </label>
-  );
-}
-
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className={`flex items-center gap-2 text-left ${LABEL} focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A]`}
-      style={{ color: on ? FG : MUTED }}
+    <Slider.Root
+      value={value}
+      min={min}
+      max={max}
+      step={step}
+      disabled={disabled}
+      onValueChange={(v) => onChange(v as number)}
+      style={{ width: '100%' }}
     >
-      <span
-        className="grid h-3 w-3 place-items-center"
-        style={{ boxShadow: `inset 0 0 0 1px ${on ? G.hot : 'rgba(237,234,224,0.35)'}` }}
-        aria-hidden
-      >
-        {on && <span className="h-1.5 w-1.5" style={{ backgroundColor: G.hot }} />}
-      </span>
-      {label}
-    </button>
+      <Slider.Heading>
+        <Slider.Label>{label}</Slider.Label>
+        <Slider.Value className="tabular-nums">{(_, values) => fmt(values[0])}</Slider.Value>
+      </Slider.Heading>
+      <Slider.Control>
+        <Slider.Track>
+          <Slider.Indicator />
+          <Slider.Thumb aria-label={label} />
+        </Slider.Track>
+      </Slider.Control>
+    </Slider.Root>
   );
 }
 
-function SectionHead({ index, title, note }: { index: string; title: string; note: string }) {
+function SwitchRow({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <span className={LABEL} style={{ color: G.mid }}>
-        {index}
-      </span>
-      <h2 className={LABEL} style={{ color: FG }}>
+    <Switch.Row>
+      <Switch.Root checked={on} onCheckedChange={onChange} />
+      <Switch.Label>{label}</Switch.Label>
+    </Switch.Row>
+  );
+}
+
+function SectionHead({ id, title, note }: { id: string; title: string; note: string }) {
+  return (
+    <div className="lab-stack-xxs">
+      <h2 id={id} className="lab-heading">
         {title}
       </h2>
-      <span className={LABEL} style={{ color: FAINT }}>
-        {note}
-      </span>
+      <p className="lab-meta">{note}</p>
     </div>
   );
 }
 
-function Readout({ label, children }: { label: string; children: ReactNode }) {
+/** Read-only loader state, so metadata type rather than a control surface. */
+function PhaseChip({ state, children }: { state: 'past' | 'active' | 'next'; children: ReactNode }) {
   return (
-    <span className="font-mono text-[11px] tabular-nums" style={{ color: FG }}>
-      <span className={`${LABEL} mr-1.5`} style={{ color: FAINT }}>
-        {label}
-      </span>
+    <span
+      className="lab-meta"
+      aria-current={state === 'active' ? 'step' : undefined}
+      style={{
+        borderRadius: 'var(--radius-xs)',
+        padding: '0 var(--space-xxs)',
+        background: state === 'active' ? 'var(--cte-accent)' : 'transparent',
+        color: state === 'active' ? 'var(--cte-accent-text)' : state === 'past' ? 'var(--cte-text)' : 'var(--cte-text-muted)',
+      }}
+    >
       {children}
     </span>
   );
 }
 
+function Readout({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <span className="lab-meta tabular-nums">
+      {label} <span style={{ color: 'var(--cte-text)' }}>{children}</span>
+    </span>
+  );
+}
+
+/** The live k value, written per frame through the ref (no re-render). Uses the
+ *  themed Meter parts for the look; hidden from assistive tech because the k
+ *  readout beside it carries the number. */
+function KMeter({
+  ref,
+  className,
+  style,
+}: {
+  ref: Ref<HTMLDivElement>;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <Meter.Root value={0} aria-hidden className={className} style={style}>
+      <Meter.Track>
+        <Meter.Indicator ref={ref} />
+      </Meter.Track>
+    </Meter.Root>
+  );
+}
+
+// Meter.Indicator owns `width` from its (fixed) value prop; React leaves the
+// imperative write alone until that prop changes, which it never does.
+function setMeter(el: HTMLDivElement | null, k: number) {
+  if (el) el.style.width = `${(k * 100).toFixed(1)}%`;
+}
+
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="mr-1 inline-block px-1 font-mono" style={{ boxShadow: `inset 0 0 0 1px ${RULE}`, color: MUTED }}>
+    <kbd
+      className="lab-code"
+      style={{
+        marginInlineEnd: 'var(--space-xxs)',
+        padding: '0 var(--space-xxs)',
+        borderRadius: 'var(--radius-xs)',
+        background: 'var(--cte-surface-muted)',
+        color: 'var(--cte-text)',
+      }}
+    >
       {children}
     </kbd>
   );
@@ -668,21 +675,33 @@ function makeSources(palette: LoaderPalette): Record<SourceName, FrameSource> {
 // page being loaded; on `revealed` the new page glitches in with stepped
 // clip/offset keyframes (no easing — same language as the loader).
 
+// The fake page imitates the public site on purpose, so it keeps the site's own
+// colours and type rather than the lab theme.
+const SITE_BG = '#0B0B0B';
+const SITE_FG = '#EDEAE0';
+const SITE_MUTED = 'rgba(237,234,224,0.5)';
+const SITE_RULE = 'rgba(237,234,224,0.12)';
+const SITE_LABEL = 'font-mono text-[10px] uppercase tracking-[0.22em]';
+
 function FakePage({ variant, revealed }: { variant: 'from' | 'to'; revealed: boolean }) {
   const to = variant === 'to';
   return (
-    <div className={`absolute inset-0 flex flex-col p-[4%] ${revealed ? 'glab-page-in' : ''}`} aria-hidden>
+    <div
+      className={`absolute inset-0 flex flex-col p-[4%] ${revealed ? 'glab-page-in' : ''}`}
+      style={{ color: SITE_FG }}
+      aria-hidden
+    >
       <div className="flex items-center justify-between">
-        <span className={LABEL} style={{ color: FG }}>
+        <span className={SITE_LABEL} style={{ color: SITE_FG }}>
           Joydeep Sengupta
         </span>
-        <span className={`flex gap-5 ${LABEL}`} style={{ color: MUTED }}>
-          <span style={{ color: to ? FG : MUTED }}>Work</span>
-          <span style={{ color: to ? MUTED : FG }}>About</span>
+        <span className={`flex gap-5 ${SITE_LABEL}`} style={{ color: SITE_MUTED }}>
+          <span style={{ color: to ? SITE_FG : SITE_MUTED }}>Work</span>
+          <span style={{ color: to ? SITE_MUTED : SITE_FG }}>About</span>
           <span>Writing</span>
         </span>
       </div>
-      <p className={`mt-[7%] ${LABEL}`} style={{ color: MUTED }}>
+      <p className={`mt-[7%] ${SITE_LABEL}`} style={{ color: SITE_MUTED }}>
         {to ? '/work · 12 projects' : '/about'}
       </p>
       <h3 className="mt-2 font-pixel text-[clamp(28px,5vw,64px)] leading-none">{to ? 'Selected work' : 'Hello, again'}</h3>
@@ -695,10 +714,10 @@ function FakePage({ variant, revealed }: { variant: 'from' | 'to'; revealed: boo
                 background: to
                   ? ['#1d2a22', '#2a2320', '#1f2230'][i]
                   : 'rgba(237,234,224,0.05)',
-                boxShadow: `inset 0 0 0 1px ${RULE}`,
+                boxShadow: `inset 0 0 0 1px ${SITE_RULE}`,
               }}
             />
-            <span className={LABEL} style={{ color: MUTED }}>
+            <span className={SITE_LABEL} style={{ color: SITE_MUTED }}>
               {to ? ['Cassi', 'Tactile Create', 'Deterge'][i] : ['Bio', 'Inspiration', 'Contact'][i]}
             </span>
           </div>

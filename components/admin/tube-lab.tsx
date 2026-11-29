@@ -1,6 +1,20 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
+import {
+  Button,
+  Collapsible,
+  Fieldset,
+  NumberField,
+  Separator,
+  Slider,
+  Switch,
+  ThemedIcon,
+  Toggle,
+  ToggleGroup,
+} from '@/components/graphical';
+import { LabShell } from '@/components/labs/lab-shell';
 import {
   FIGMA_TUBE_STOPS,
   NeonTube,
@@ -14,16 +28,10 @@ import {
   type TubeRig,
 } from '@/components/loader-lab/neon-tube';
 import { PalettePicker } from '@/components/loader-lab/palette-picker';
-import { LOADER_GREEN, resolvePalette } from '@/components/loader-lab/shared';
+import { resolvePalette } from '@/components/loader-lab/shared';
 
-const FG = '#EDEAE0';
-const MUTED = 'rgba(237,234,224,0.5)';
-const FAINT = 'rgba(237,234,224,0.28)';
-const RULE = 'rgba(237,234,224,0.12)';
-const G = LOADER_GREEN;
+/** The stage the tube is drawn on. Artwork, not chrome: the tube is judged against it. */
 const STAGE_BG = '#111';
-
-const LABEL = 'font-mono text-[10px] uppercase tracking-[0.22em]';
 
 /** Pause between passes when looping, seconds. */
 const GAP = 0.6;
@@ -65,7 +73,8 @@ export function TubeLab() {
   // ---- One engine, one clock, one rAF loop for the stage and the rig cards ----
   const stageRef = useRef<HTMLCanvasElement>(null);
   const cardRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-  const scrubRef = useRef<HTMLInputElement>(null);
+  /** Pushes the shown time into the scrub slider (only it re-renders per frame). */
+  const scrubTo = useRef<((t: number) => void) | null>(null);
   const tRef = useRef<HTMLSpanElement>(null);
   const pRef = useRef<HTMLSpanElement>(null);
   const engine = useRef<Engine | null>(null);
@@ -159,7 +168,7 @@ export function TubeLab() {
       }
 
       const shown = Math.min(t, D);
-      if (scrubRef.current) scrubRef.current.value = String(shown);
+      scrubTo.current?.(shown);
       if (tRef.current) tRef.current.textContent = shown.toFixed(2);
       if (pRef.current) pRef.current.textContent = (shown / D).toFixed(2);
 
@@ -178,26 +187,43 @@ export function TubeLab() {
   }, []);
 
   useEffect(() => {
+    const typingIn = (el: HTMLElement | null) =>
+      el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range');
+
+    // Space is the lab's, everywhere but text fields. It runs in the capture phase so no
+    // themed control sees it first: a Base UI button would otherwise activate on keyup
+    // (re-clicking whatever is focused) and the page would scroll.
+    const onSpace = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typingIn(e.target as HTMLElement | null)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'keydown' && !e.repeat) toggle();
+    };
+
+    // Letters and arrows bubble, so a control that owns a key (the slider thumb's arrows,
+    // a toggle group's roving focus) handles it and the lab stays out of its way.
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
-      const typing =
-        el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && (el as HTMLInputElement).type !== 'range');
-      if (typing) return;
-      if (e.key === ' ') {
-        e.preventDefault(); // no page scroll, and no re-click of a focused button
-        toggle();
-      } else if (e.key === 'r' || e.key === 'R') replay();
+      if (typingIn(el)) return;
+      if (e.key === 'r' || e.key === 'R') replay();
       else if (e.key === 's' || e.key === 'S') reshuffle();
-      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && el?.tagName !== 'INPUT') {
+      else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.defaultPrevented && el?.tagName !== 'INPUT') {
         e.preventDefault();
         const c = clock.current;
         const base = c.playing ? (performance.now() - c.t0) / 1000 : c.held;
         seek(base + (e.key === 'ArrowRight' ? FRAME : -FRAME) * (e.shiftKey ? 10 : 1));
       }
     };
+    window.addEventListener('keydown', onSpace, true);
+    window.addEventListener('keyup', onSpace, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onSpace, true);
+      window.removeEventListener('keyup', onSpace, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [toggle, replay, reshuffle, seek]);
 
   const reset = () => {
@@ -223,97 +249,73 @@ export function TubeLab() {
   const wave = rig === 'wave';
 
   return (
-    <main className="min-h-dvh px-6 py-10 md:px-12" style={{ backgroundColor: '#0B0B0B', color: FG }}>
-      <header className="mx-auto max-w-[1400px]">
-        <p className={LABEL} style={{ color: MUTED }}>
-          dev only · loader lab · /admin/tube-lab
-        </p>
-        <h1 className="mt-2 font-pixel text-3xl md:text-4xl">Tube lab</h1>
-        <p className="mt-3 max-w-2xl font-sans text-base" style={{ color: MUTED }}>
-          The Figma neon tube, rebuilt as a rig. Only its spine and proportions come from the file; the body is
-          stroked fresh every frame along a spine that moves. Pick a rig, scrub to judge the poses, then copy the
-          options into <code>new NeonTube()</code>.
-        </p>
-        <p className={`mt-4 ${LABEL}`} style={{ color: FAINT }}>
-          <Kbd>Space</Kbd> play / pause <span className="mx-2">·</span> <Kbd>R</Kbd> replay{' '}
-          <span className="mx-2">·</span> <Kbd>←</Kbd>
-          <Kbd>→</Kbd> step a frame (⇧ ×10) <span className="mx-2">·</span> <Kbd>S</Kbd> reshuffle track
-        </p>
-      </header>
+    <LabShell>
+      <div className="mx-auto max-w-[1400px]">
+        <header className="lab-stack-xs">
+          <p className="lab-meta">dev only · loader lab · /admin/tube-lab</p>
+          <h1 className="lab-title">Tube lab</h1>
+          <p className="lab-copy">
+            The Figma neon tube, rebuilt as a rig. Only its spine and proportions come from the file; the body is
+            stroked fresh every frame along a spine that moves. Pick a rig, scrub to judge the poses, then copy the
+            options into <code className="lab-code">new NeonTube()</code>.
+          </p>
+          <p className="lab-meta">
+            <Kbd>Space</Kbd> play / pause · <Kbd>R</Kbd> replay · <Kbd>←</Kbd> <Kbd>→</Kbd> step a frame (⇧ ×10) ·{' '}
+            <Kbd>S</Kbd> reshuffle track
+          </p>
+        </header>
 
-      {/* ---- 01 · Stage ---- */}
-      <section className="mx-auto mt-10 max-w-[1400px]">
-        <SectionHead index="01" title="Stage" note={`${TUBE_RIG_INFO[rig].label} · one pass, offscreen to offscreen`} />
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-3" style={{ borderBottom: `1px solid ${RULE}` }}>
-              <TransportButton primary onClick={toggle} label={playing ? 'Pause' : 'Play'}>
-                {playing ? '❚❚ Pause' : '▶ Play'}
-              </TransportButton>
-              <TransportButton onClick={replay} label="Replay">
-                ↻ Replay
-              </TransportButton>
-              <Toggle label="Auto-loop" on={loop} onChange={setLoop} />
-              <span className="flex-1" />
-              <Readout label="t">
-                <span ref={tRef}>0.00</span>
-                <span style={{ color: FAINT }}> / {knobs.duration.toFixed(2)}s</span>
-              </Readout>
-              <Readout label="p">
-                <span ref={pRef}>0.00</span>
-              </Readout>
+        <section
+          className="grid gap-[var(--space-xl)] lg:grid-cols-[minmax(0,1fr)_360px]"
+          style={{ marginTop: 'var(--space-xxl)' }}
+        >
+          <div className="lab-stack-l">
+            <div className="lab-stack-s">
+              <SectionHead title="Stage" note={`${TUBE_RIG_INFO[rig].label} · one pass, offscreen to offscreen`} />
+
+              <div className="lab-row">
+                <Button variant="primary" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+                  {playing ? <Pause size="1em" aria-hidden /> : <Play size="1em" aria-hidden />}
+                  {playing ? 'Pause' : 'Play'}
+                </Button>
+                <Button variant="secondary" onClick={replay} aria-label="Replay">
+                  <RotateCcw size="1em" aria-hidden />
+                  Replay
+                </Button>
+                <Switch.Row>
+                  <Switch.Root checked={loop} onCheckedChange={setLoop} />
+                  <Switch.Label>Auto-loop</Switch.Label>
+                </Switch.Row>
+                <span className="flex-1" />
+                <Readout label="t">
+                  <span ref={tRef}>0.00</span> / {knobs.duration.toFixed(2)}s
+                </Readout>
+                <Readout label="p">
+                  <span ref={pRef}>0.00</span>
+                </Readout>
+              </div>
+
+              <div className="lab-well">
+                <div className="relative aspect-video w-full overflow-hidden" style={{ backgroundColor: STAGE_BG }}>
+                  <canvas ref={stageRef} className="block h-full w-full" aria-label="Neon tube stage" />
+                  <span
+                    className="lab-meta pointer-events-none absolute"
+                    style={{ left: 'var(--space-s)', bottom: 'var(--space-s)' }}
+                  >
+                    {rig} · {wave ? 'no track' : knobs.path === 'figma' ? 'figma track' : `seed ${knobs.seed}`}
+                    {compare ? ' · figma overlay' : ''}
+                    {playing ? '' : ' · paused'}
+                  </span>
+                </div>
+              </div>
+
+              <ScrubSlider duration={knobs.duration} playing={playing} onSeek={seek} bind={scrubTo} />
             </div>
 
-            <div
-              className="relative mt-4 aspect-video w-full overflow-hidden"
-              style={{ backgroundColor: STAGE_BG, boxShadow: `inset 0 0 0 1px ${RULE}` }}
-            >
-              <canvas ref={stageRef} className="block h-full w-full" aria-label="Neon tube stage" />
-              <span className={`pointer-events-none absolute bottom-3 left-3 ${LABEL}`} style={{ color: FAINT }}>
-                {rig} · {wave ? 'no track' : knobs.path === 'figma' ? 'figma track' : `seed ${knobs.seed}`}
-                {compare ? ' · figma overlay' : ''}
-                {playing ? '' : ' · paused'}
-              </span>
-            </div>
-
-            <label className="mt-4 block">
-              <span className="flex items-baseline justify-between">
-                <span className={LABEL} style={{ color: MUTED }}>
-                  Scrub
-                </span>
-                <span className={LABEL} style={{ color: FAINT }}>
-                  drag to pause on a pose
-                </span>
-              </span>
-              <input
-                ref={scrubRef}
-                type="range"
-                aria-label="Scrub time"
-                className={`${RANGE} mt-1 h-6`}
-                min={0}
-                max={knobs.duration}
-                step={0.001}
-                defaultValue={0}
-                onInput={(e) => seek(Number((e.target as HTMLInputElement).value))}
-              />
-            </label>
-            <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums" style={{ color: FAINT }} aria-hidden>
-              {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  tabIndex={-1}
-                  onClick={() => seek(f * knobs.duration)}
-                  className="px-1 transition-colors hover:text-[#EDEAE0]"
-                >
-                  {(f * knobs.duration).toFixed(2)}
-                </button>
-              ))}
-            </div>
-            {/* ---- 02 · Rig cards, under the stage so they sit beside the controls ---- */}
-            <div className="mt-12">
-              <SectionHead index="02" title="Rigs" note="every rig live on loop · current skin · click to stage" />
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* Rig cards, under the stage so they sit beside the controls */}
+            <div className="lab-stack-s">
+              <SectionHead title="Rigs" note="every rig live on loop · current skin · click to stage" />
+              <div className="grid grid-cols-2 gap-[var(--space-s)] sm:grid-cols-4">
                 {TUBE_RIGS.map((r, i) => {
                   const active = r === rig;
                   return (
@@ -322,10 +324,14 @@ export function TubeLab() {
                       type="button"
                       onClick={() => set('rig', r)}
                       aria-pressed={active}
-                      className="flex flex-col text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A]"
-                      style={{ boxShadow: `inset 0 0 0 1px ${active ? 'rgba(108,255,154,0.55)' : RULE}` }}
+                      className="lab-card text-left"
+                      data-selected={active || undefined}
+                      style={CARD}
                     >
-                      <span className="block aspect-video w-full p-px" style={{ backgroundColor: STAGE_BG }}>
+                      <span
+                        className="block aspect-video w-full overflow-hidden"
+                        style={{ backgroundColor: STAGE_BG, borderRadius: 'var(--radius-s)' }}
+                      >
                         <canvas
                           ref={(el) => {
                             cardRefs.current[i] = el;
@@ -334,17 +340,12 @@ export function TubeLab() {
                           aria-hidden
                         />
                       </span>
-                      <span className="flex flex-1 flex-col px-3 py-3" style={{ borderTop: `1px solid ${RULE}` }}>
-                        <span className={`flex items-baseline justify-between gap-2 ${LABEL}`}>
-                          <span style={{ color: active ? G.hot : FG }}>
-                            <span style={{ color: FAINT }}>{String(i + 1).padStart(2, '0')}</span>{' '}
-                            {TUBE_RIG_INFO[r].label}
-                          </span>
-                          <span style={{ color: active ? G.hot : FAINT }}>{active ? 'on stage' : 'stage'}</span>
+                      <span className="lab-stack-xxs block" style={{ padding: 'var(--space-xs)' }}>
+                        <span className="flex items-baseline justify-between gap-[var(--space-xs)]">
+                          <span>{TUBE_RIG_INFO[r].label}</span>
+                          {active && <span className="lab-meta">on stage</span>}
                         </span>
-                        <span className="mt-1.5 block font-sans text-[13px] leading-snug" style={{ color: MUTED }}>
-                          {TUBE_RIG_INFO[r].blurb}
-                        </span>
+                        <span className="lab-meta block">{TUBE_RIG_INFO[r].blurb}</span>
                       </span>
                     </button>
                   );
@@ -353,22 +354,20 @@ export function TubeLab() {
             </div>
           </div>
 
-          <aside className="flex flex-col gap-6 lg:pt-1" aria-label="Tube controls">
+          <aside className="flex flex-col gap-[var(--space-l)]" aria-label="Tube controls">
             <Group title="Rig">
-              <div className="grid grid-cols-2 gap-1">
-                {TUBE_RIGS.map((r) => (
-                  <Choice key={r} on={rig === r} onClick={() => set('rig', r)}>
-                    {TUBE_RIG_INFO[r].label}
-                  </Choice>
-                ))}
-              </div>
-              <p className="font-sans text-[13px] leading-snug" style={{ color: MUTED }}>
-                {TUBE_RIG_INFO[rig].blurb}
-              </p>
+              <Choices<TubeRig>
+                label="Rig"
+                value={rig}
+                options={TUBE_RIGS.map((r) => [r, TUBE_RIG_INFO[r].label] as const)}
+                onChange={(v) => set('rig', v)}
+              />
+              <p className="lab-copy">{TUBE_RIG_INFO[rig].blurb}</p>
             </Group>
 
             <Group title="Track" note={wave ? 'wave has no track' : undefined}>
-              <Segmented<TubePath>
+              <Choices<TubePath>
+                label="Track"
                 value={knobs.path}
                 options={[
                   ['figma', 'Figma'],
@@ -377,37 +376,39 @@ export function TubeLab() {
                 onChange={(v) => set('path', v)}
                 disabled={wave}
               />
-              <div className="flex items-center justify-between gap-2">
-                <label className={`flex items-center gap-2 ${LABEL}`} style={{ color: MUTED }}>
-                  Seed
-                  <input
-                    type="number"
-                    min={1}
-                    max={9999}
-                    value={knobs.seed}
-                    disabled={wave || knobs.path === 'figma'}
-                    onChange={(e) => set('seed', Math.max(1, Math.round(Number(e.target.value) || 1)))}
-                    className="w-16 bg-transparent px-1.5 py-1 font-mono text-[11px] tabular-nums outline-none disabled:opacity-30"
-                    style={{ boxShadow: `inset 0 0 0 1px ${RULE}`, color: FG }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={reshuffle}
-                  disabled={wave}
-                  className={`${LABEL} px-2 py-1 transition-colors hover:bg-white/10 disabled:opacity-30`}
-                  style={{ boxShadow: `inset 0 0 0 1px ${RULE}` }}
+              <div className="flex flex-wrap items-end justify-between gap-[var(--space-xs)]">
+                <NumberField.Root
+                  className="shrink-0"
+                  value={knobs.seed}
+                  min={1}
+                  max={9999}
+                  step={1}
+                  format={{ useGrouping: false }}
+                  disabled={wave || knobs.path === 'figma'}
+                  onValueChange={(v) => set('seed', Math.max(1, Math.round(v ?? 1)))}
                 >
+                  <NumberField.Label>Seed</NumberField.Label>
+                  <NumberField.Group>
+                    <NumberField.Decrement aria-label="Previous seed">
+                      <ThemedIcon name="minus" />
+                    </NumberField.Decrement>
+                    <NumberField.Input />
+                    <NumberField.Increment aria-label="Next seed">
+                      <ThemedIcon name="plus" />
+                    </NumberField.Increment>
+                  </NumberField.Group>
+                </NumberField.Root>
+                <Button variant="secondary" onClick={reshuffle} disabled={wave}>
                   Reshuffle
-                </button>
+                </Button>
               </div>
-              <Slider label="Scale" value={knobs.scale} min={0.4} max={2} step={0.01} onChange={(v) => set('scale', v)} fmt={(v) => `${v.toFixed(2)}× w`} />
-              <Slider label="Tilt" value={knobs.tilt} min={-45} max={45} step={1} onChange={(v) => set('tilt', v)} fmt={(v) => `${v}°`} />
+              <Knob label="Scale" value={knobs.scale} min={0.4} max={2} step={0.01} onChange={(v) => set('scale', v)} fmt={(v) => `${v.toFixed(2)}× w`} />
+              <Knob label="Tilt" value={knobs.tilt} min={-45} max={45} step={1} onChange={(v) => set('tilt', v)} fmt={(v) => `${v}°`} />
             </Group>
 
             <Group title="Body">
-              <Slider label="Thickness" value={knobs.thickness} min={0.2} max={2} step={0.01} onChange={(v) => set('thickness', v)} fmt={(v) => `${v.toFixed(2)}×`} />
-              <Slider
+              <Knob label="Thickness" value={knobs.thickness} min={0.2} max={2} step={0.01} onChange={(v) => set('thickness', v)} fmt={(v) => `${v.toFixed(2)}×`} />
+              <Knob
                 label="Length"
                 value={knobs.length}
                 min={0.05}
@@ -417,7 +418,7 @@ export function TubeLab() {
                 fmt={(v) => `${Math.round(v * 100)}% track`}
                 disabled={rig === 'draw'}
               />
-              <Segmented<TubeEase>
+              <Choices<TubeEase>
                 label="Ease"
                 value={knobs.ease}
                 options={[
@@ -426,25 +427,30 @@ export function TubeLab() {
                   ['surge', 'Surge'],
                 ]}
                 onChange={(v) => set('ease', v)}
+                showLabel
               />
             </Group>
 
             <Group title="Motion" note={whip ? undefined : 'stiffness · damping: whip only'}>
-              <Slider label="Duration" value={knobs.duration} min={0.5} max={6} step={0.05} onChange={(v) => set('duration', v)} fmt={(v) => `${v.toFixed(2)} s`} />
-              <Slider label="Wiggle" value={knobs.wiggle} min={0} max={1} step={0.01} onChange={(v) => set('wiggle', v)} fmt={(v) => `${v.toFixed(2)} w`} />
-              <Slider label="Wavelength" value={knobs.wavelength} min={1} max={24} step={0.1} onChange={(v) => set('wavelength', v)} fmt={(v) => `${v.toFixed(1)} w`} />
-              <Slider label="Wiggle speed" value={knobs.wiggleSpeed} min={0} max={6} step={0.05} onChange={(v) => set('wiggleSpeed', v)} fmt={(v) => `${v.toFixed(2)} /s`} />
-              <Slider label="Stiffness" value={knobs.stiffness} min={0} max={1} step={0.01} onChange={(v) => set('stiffness', v)} fmt={(v) => v.toFixed(2)} disabled={!whip} />
-              <Slider label="Damping" value={knobs.damping} min={0} max={0.5} step={0.005} onChange={(v) => set('damping', v)} fmt={(v) => v.toFixed(3)} disabled={!whip} />
+              <Knob label="Duration" value={knobs.duration} min={0.5} max={6} step={0.05} onChange={(v) => set('duration', v)} fmt={(v) => `${v.toFixed(2)} s`} />
+              <Knob label="Wiggle" value={knobs.wiggle} min={0} max={1} step={0.01} onChange={(v) => set('wiggle', v)} fmt={(v) => `${v.toFixed(2)} w`} />
+              <Knob label="Wavelength" value={knobs.wavelength} min={1} max={24} step={0.1} onChange={(v) => set('wavelength', v)} fmt={(v) => `${v.toFixed(1)} w`} />
+              <Knob label="Wiggle speed" value={knobs.wiggleSpeed} min={0} max={6} step={0.05} onChange={(v) => set('wiggleSpeed', v)} fmt={(v) => `${v.toFixed(2)} /s`} />
+              <Knob label="Stiffness" value={knobs.stiffness} min={0} max={1} step={0.01} onChange={(v) => set('stiffness', v)} fmt={(v) => v.toFixed(2)} disabled={!whip} />
+              <Knob label="Damping" value={knobs.damping} min={0} max={0.5} step={0.005} onChange={(v) => set('damping', v)} fmt={(v) => v.toFixed(3)} disabled={!whip} />
             </Group>
 
             <Group title="Skin">
               <GradientStrip stops={opts.stops} />
-              <Choice on={color === 'figma'} onClick={() => setColor('figma')}>
+              <Toggle
+                pressed={color === 'figma'}
+                // Picking a palette is how you leave it, so a second press does nothing.
+                onPressedChange={(on) => on && setColor('figma')}
+              >
                 Figma gradient
-              </Choice>
+              </Toggle>
               <PalettePicker value={color === 'figma' ? '' : color} onChange={setColor} />
-              <Segmented<TubeOptions['gradient']>
+              <Choices<TubeOptions['gradient']>
                 label="Gradient runs"
                 value={knobs.gradient}
                 options={[
@@ -452,14 +458,15 @@ export function TubeLab() {
                   ['screen', 'Across screen'],
                 ]}
                 onChange={(v) => set('gradient', v)}
+                showLabel
               />
-              <Slider label="Glow" value={knobs.glow} min={0} max={1} step={0.01} onChange={(v) => set('glow', v)} fmt={(v) => v.toFixed(2)} />
-              <Slider label="Highlight" value={knobs.highlight} min={0} max={1.8} step={0.01} onChange={(v) => set('highlight', v)} fmt={(v) => v.toFixed(2)} />
-              <Slider label="Rim" value={knobs.rim} min={0} max={1.2} step={0.01} onChange={(v) => set('rim', v)} fmt={(v) => v.toFixed(2)} />
+              <Knob label="Glow" value={knobs.glow} min={0} max={1} step={0.01} onChange={(v) => set('glow', v)} fmt={(v) => v.toFixed(2)} />
+              <Knob label="Highlight" value={knobs.highlight} min={0} max={1.8} step={0.01} onChange={(v) => set('highlight', v)} fmt={(v) => v.toFixed(2)} />
+              <Knob label="Rim" value={knobs.rim} min={0} max={1.2} step={0.01} onChange={(v) => set('rim', v)} fmt={(v) => v.toFixed(2)} />
             </Group>
 
             <Group title="Reference">
-              <Segmented<Backdrop>
+              <Choices<Backdrop>
                 label="Backdrop"
                 value={backdrop}
                 options={[
@@ -467,50 +474,53 @@ export function TubeLab() {
                   ['grid', 'Figma grid'],
                 ]}
                 onChange={setBackdrop}
+                showLabel
               />
-              <Toggle label="Compare to Figma" on={compare} onChange={setCompare} />
+              <Switch.Row>
+                <Switch.Root checked={compare} onCheckedChange={setCompare} />
+                <Switch.Label>Compare to Figma</Switch.Label>
+              </Switch.Row>
             </Group>
 
-            <button
-              type="button"
-              onClick={reset}
-              className={`${LABEL} px-3 py-2 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A]`}
-              style={{ boxShadow: `inset 0 0 0 1px ${RULE}` }}
-            >
+            <Button variant="outline" onClick={reset}>
               Reset to defaults
-            </button>
+            </Button>
           </aside>
-        </div>
-      </section>
+        </section>
 
-      <details className="mx-auto mt-16 max-w-[1400px]" style={{ borderTop: `1px solid ${RULE}` }}>
-        <summary className={`cursor-pointer py-4 ${LABEL}`} style={{ color: MUTED }}>
-          Options JSON
-        </summary>
-        <div className="flex items-start gap-3">
-          <pre
-            className="flex-1 overflow-x-auto p-4 font-mono text-[11px] leading-relaxed"
-            style={{ backgroundColor: 'rgba(237,234,224,0.04)', color: MUTED }}
-          >
-            {json}
-          </pre>
-          <button
-            type="button"
-            onClick={copy}
-            className={`${LABEL} px-3 py-2 transition-opacity hover:opacity-70`}
-            style={{ boxShadow: `inset 0 0 0 1px ${copied ? G.mid : RULE}`, color: copied ? G.hot : FG }}
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-      </details>
+        <Collapsible.Root style={{ marginTop: 'var(--space-xxl)' }}>
+          <Collapsible.Trigger>
+            Options JSON
+            <Collapsible.Indicator>
+              <ThemedIcon name="chevronRight" />
+            </Collapsible.Indicator>
+          </Collapsible.Trigger>
+          <Collapsible.Panel>
+            <div className="lab-stack-xs">
+              <pre className="lab-pre">{json}</pre>
+              <Button variant="secondary" onClick={copy}>
+                <ThemedIcon name={copied ? 'check' : 'copy'} />
+                {copied ? 'Copied' : 'Copy'}
+              </Button>
+            </div>
+          </Collapsible.Panel>
+        </Collapsible.Root>
 
-      <footer className={`mx-auto mt-16 max-w-[1400px] pt-4 ${LABEL}`} style={{ color: FAINT, borderTop: `1px solid ${RULE}` }}>
-        engine · components/loader-lab/neon-tube.ts · figma · website file, node 1115:27711
-      </footer>
-    </main>
+        <footer className="lab-stack-s" style={{ marginTop: 'var(--space-xxl)' }}>
+          <Separator />
+          <p className="lab-meta">engine · components/loader-lab/neon-tube.ts · figma · website file, node 1115:27711</p>
+        </footer>
+      </div>
+    </LabShell>
   );
 }
+
+/**
+ * Rig card: the lab-card surface; on stage it takes the shared `.lab-card[data-selected]`. The
+ * column layout is inline because the unlayered .lab-card `display: block` outranks
+ * Tailwind's utilities, and a block <button> centres a short card's content vertically.
+ */
+const CARD: CSSProperties = { display: 'flex', flexDirection: 'column', padding: 'var(--space-xxs)' };
 
 // ---------------------------------------------------------------------------
 // Canvas helpers
@@ -575,126 +585,134 @@ function paintReference(ctx: CanvasRenderingContext2D, pts: [number, number][], 
 }
 
 // ---------------------------------------------------------------------------
-// Controls (the glitch lab's vocabulary)
+// Controls
 
-function GradientStrip({ stops }: { stops: TubeOptions['stops'] }) {
-  const css = [...stops]
-    .sort((a, b) => a[0] - b[0])
-    .map(([p, c]) => `${c} ${(p * 100).toFixed(1)}%`)
-    .join(', ');
-  return <span className="block h-2 w-full" style={{ background: `linear-gradient(90deg, ${css})` }} aria-hidden />;
-}
-
-function TransportButton({
-  children,
-  onClick,
-  label,
-  primary = false,
+/**
+ * The scrub bar. The rAF loop pushes the shown time in through `bind`, so only this
+ * re-renders each frame, not the lab. Any user change (drag, track press, keys) seeks,
+ * which pauses on that pose.
+ */
+function ScrubSlider({
+  duration,
+  playing,
+  onSeek,
+  bind,
 }: {
-  children: ReactNode;
-  onClick: () => void;
-  label: string;
-  primary?: boolean;
+  duration: number;
+  playing: boolean;
+  onSeek: (t: number) => void;
+  bind: { current: ((t: number) => void) | null };
 }) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    bind.current = setT;
+    return () => {
+      bind.current = null;
+    };
+  }, [bind]);
+  // The theme glides the thumb after a track press; while the clock drives it that glide
+  // would trail the tube, so it's off during playback.
+  const follow: CSSProperties | undefined = playing ? { transition: 'none' } : undefined;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className={`${LABEL} min-w-[92px] px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A] ${
-        primary ? 'hover:bg-[#6CFF9A] hover:text-[#020604]' : 'hover:bg-white/5'
-      }`}
-      style={{ boxShadow: `inset 0 0 0 1px ${primary ? G.mid : RULE}`, color: primary ? G.hot : FG }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Choice({
-  on,
-  onClick,
-  children,
-  disabled,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      disabled={disabled}
-      className={`${LABEL} truncate px-2 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A] disabled:cursor-not-allowed disabled:opacity-30 ${on ? '' : 'hover:bg-white/5'}`}
-      style={{
-        color: on ? G.bg : FG,
-        backgroundColor: on ? G.hot : undefined,
-        boxShadow: on ? 'none' : `inset 0 0 0 1px ${RULE}`,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function Segmented<V extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  label?: string;
-  value: V;
-  options: readonly (readonly [V, string])[];
-  onChange: (v: V) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      {label && (
-        <span className={LABEL} style={{ color: MUTED }}>
-          {label}
-        </span>
-      )}
-      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-        {options.map(([v, text]) => (
-          <Choice key={v} on={value === v} onClick={() => onChange(v)} disabled={disabled}>
-            {text}
-          </Choice>
+    <div className="lab-stack-xxs">
+      <Slider.Root className="w-full" value={t} min={0} max={duration} step={0.001} largeStep={10 * FRAME} onValueChange={onSeek}>
+        <Slider.Heading>
+          <Slider.Label>Scrub</Slider.Label>
+          <span className="lab-meta">drag to pause on a pose</span>
+        </Slider.Heading>
+        <Slider.Control>
+          <Slider.Track>
+            <Slider.Indicator style={follow} />
+            <Slider.Thumb aria-label="Scrub time" style={follow} />
+          </Slider.Track>
+        </Slider.Control>
+      </Slider.Root>
+      <div className="flex justify-between">
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
+          <Button
+            key={f}
+            variant="ghost"
+            tabIndex={-1}
+            aria-label={`Seek to ${(f * duration).toFixed(2)} s`}
+            onClick={() => onSeek(f * duration)}
+            className="tabular-nums"
+          >
+            {(f * duration).toFixed(2)}
+          </Button>
         ))}
       </div>
     </div>
   );
 }
 
-function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function GradientStrip({ stops }: { stops: TubeOptions['stops'] }) {
+  const css = [...stops]
+    .sort((a, b) => a[0] - b[0])
+    .map(([p, c]) => `${c} ${(p * 100).toFixed(1)}%`)
+    .join(', ');
   return (
-    <div className="flex flex-col gap-3">
-      <p
-        className={`flex items-baseline justify-between gap-3 ${LABEL}`}
-        style={{ color: FAINT, borderBottom: `1px solid ${RULE}`, paddingBottom: 6 }}
-      >
-        <span>{title}</span>
-        {note && <span className="text-[9px] tracking-[0.16em]">{note}</span>}
-      </p>
-      {children}
+    <span
+      className="block h-2 w-full"
+      style={{ background: `linear-gradient(90deg, ${css})`, borderRadius: 'var(--radius-s)' }}
+      aria-hidden
+    />
+  );
+}
+
+/** Single-choice segmented control. */
+function Choices<V extends string>({
+  label,
+  showLabel = false,
+  value,
+  options,
+  onChange,
+  disabled,
+}: {
+  /** The group's accessible name; shown above it when `showLabel`. */
+  label: string;
+  showLabel?: boolean;
+  value: V;
+  options: readonly (readonly [V, string])[];
+  onChange: (v: V) => void;
+  disabled?: boolean;
+}) {
+  const id = useId();
+  const group = (
+    <ToggleGroup
+      {...(showLabel ? { 'aria-labelledby': id } : { 'aria-label': label })}
+      value={[value]}
+      // Single choice: ignore the empty value a second press would send.
+      onValueChange={(v) => v[0] && onChange(v[0] as V)}
+      disabled={disabled}
+      className="flex-wrap"
+    >
+      {options.map(([v, text]) => (
+        <Toggle key={v} value={v}>
+          {text}
+        </Toggle>
+      ))}
+    </ToggleGroup>
+  );
+  if (!showLabel) return group;
+  return (
+    <div className="lab-stack-xxs">
+      <ToggleGroup.Label id={id}>{label}</ToggleGroup.Label>
+      {group}
     </div>
   );
 }
 
-const RANGE =
-  'h-4 w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed disabled:opacity-30 ' +
-  'focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[#6CFF9A] ' +
-  '[&::-webkit-slider-runnable-track]:h-px [&::-webkit-slider-runnable-track]:bg-white/20 ' +
-  '[&::-webkit-slider-thumb]:-mt-[5.5px] [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-1.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:bg-[#6CFF9A] ' +
-  '[&::-moz-range-track]:h-px [&::-moz-range-track]:bg-white/20 ' +
-  '[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-1.5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#6CFF9A]';
+function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <Fieldset.Root>
+      <Fieldset.Legend>{title}</Fieldset.Legend>
+      {note && <p className="lab-meta">{note}</p>}
+      {children}
+    </Fieldset.Root>
+  );
+}
 
-function Slider({
+function Knob({
   label,
   value,
   min,
@@ -714,82 +732,39 @@ function Slider({
   disabled?: boolean;
 }) {
   return (
-    <label className="block">
-      <span className="flex items-baseline justify-between">
-        <span className={LABEL} style={{ color: disabled ? FAINT : MUTED }}>
-          {label}
-        </span>
-        <span className="font-mono text-[11px] tabular-nums" style={{ color: disabled ? FAINT : FG }}>
-          {fmt(value)}
-        </span>
-      </span>
-      <input
-        type="range"
-        className={RANGE}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </label>
+    <Slider.Root className="w-full" value={value} min={min} max={max} step={step} disabled={disabled} onValueChange={onChange}>
+      <Slider.Heading>
+        <Slider.Label>{label}</Slider.Label>
+        <Slider.Value>{(_, values) => fmt(values[0])}</Slider.Value>
+      </Slider.Heading>
+      <Slider.Control>
+        <Slider.Track>
+          <Slider.Indicator />
+          <Slider.Thumb aria-label={label} />
+        </Slider.Track>
+      </Slider.Control>
+    </Slider.Root>
   );
 }
 
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+function SectionHead({ title, note }: { title: string; note: string }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className={`flex items-center gap-2 text-left ${LABEL} focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#6CFF9A]`}
-      style={{ color: on ? FG : MUTED }}
-    >
-      <span
-        className="grid h-3 w-3 place-items-center"
-        style={{ boxShadow: `inset 0 0 0 1px ${on ? G.hot : 'rgba(237,234,224,0.35)'}` }}
-        aria-hidden
-      >
-        {on && <span className="h-1.5 w-1.5" style={{ backgroundColor: G.hot }} />}
-      </span>
-      {label}
-    </button>
-  );
-}
-
-function SectionHead({ index, title, note }: { index: string; title: string; note: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <span className={LABEL} style={{ color: G.mid }}>
-        {index}
-      </span>
-      <h2 className={LABEL} style={{ color: FG }}>
-        {title}
-      </h2>
-      <span className={LABEL} style={{ color: FAINT }}>
-        {note}
-      </span>
+    <div className="lab-row" style={{ alignItems: 'baseline' }}>
+      <h2 className="lab-heading">{title}</h2>
+      <span className="lab-meta">{note}</span>
     </div>
   );
 }
 
 function Readout({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span className="font-mono text-[11px] tabular-nums" style={{ color: FG }}>
-      <span className={`${LABEL} mr-1.5`} style={{ color: FAINT }}>
-        {label}
-      </span>
+    <span className="lab-meta tabular-nums" style={{ color: 'var(--cte-text)' }}>
+      <span style={{ color: 'var(--cte-text-muted)', marginRight: 'var(--space-xxs)' }}>{label}</span>
       {children}
     </span>
   );
 }
 
 function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="mr-1 inline-block px-1 font-mono" style={{ boxShadow: `inset 0 0 0 1px ${RULE}`, color: MUTED }}>
-      {children}
-    </kbd>
-  );
+  return <kbd className="lab-code">{children}</kbd>;
 }
