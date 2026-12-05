@@ -80,13 +80,14 @@ export const WORK_META: Record<string, { hue: number; type: WorkType; hash: stri
   // Client-website animated previews (2026-12). Hues set by eye to each loop's
   // backdrop so they spread through the reel instead of trailing at the end.
   'mks-deck.mp4': { hue: 20, type: 'web', hash: 'dc145deb818e' },
-  'baby-atelier-grid.mp4': { hue: 160, type: 'web', hash: '61aaebb0258f' },
-  'bombay-trading-scroll.mp4': { hue: 185, type: 'web', hash: '62ca63935f41' },
+  'baby-atelier-cover.mp4': { hue: 160, type: 'web', hash: '11613cffae5b' },
+  'bombay-trading-cover.mp4': { hue: 185, type: 'web', hash: '00d84de5eee2' },
   // Mobile app redesigns (2026-12), hues by eye.
   'foovy-flow.jpg': { hue: 135, type: 'mobile', hash: '8f214a319757' },
   'foovy-freshness.jpg': { hue: 200, type: 'mobile', hash: 'c88e6e938ff6' },
   'lego-stop-code.mp4': { hue: 220, type: 'mobile', hash: '4035fa381ac7' },
-  'dr-radio.mp4': { hue: 40, type: 'mobile', hash: 'bb6b49580f79' },
+  'dr-radio-trio.mp4': { hue: 40, type: 'mobile', hash: 'f847a318ce5d' },
+  'dr-radio-demo.mp4': { hue: 260, type: 'mobile', hash: '67d2cf0e95bb' },
 }
 
 export function workKey(src: string): string {

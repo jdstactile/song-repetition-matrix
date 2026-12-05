@@ -209,10 +209,10 @@
   "mks-deck.mp4": [
     "website"
   ],
-  "baby-atelier-grid.mp4": [
+  "baby-atelier-cover.mp4": [
     "website"
   ],
-  "bombay-trading-scroll.mp4": [
+  "bombay-trading-cover.mp4": [
     "website"
   ],
   "foovy-flow.jpg": [
@@ -224,7 +224,10 @@
   "lego-stop-code.mp4": [
     "mobile"
   ],
-  "dr-radio.mp4": [
+  "dr-radio-trio.mp4": [
+    "mobile"
+  ],
+  "dr-radio-demo.mp4": [
     "mobile"
   ]
 }
