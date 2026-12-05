@@ -305,6 +305,20 @@ body {
   animation: caption-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Preview Work: the reel fading back in after a filter change. */
+@keyframes reel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-reel-in {
+  animation: reel-in 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reel-in { animation: none; }
+}
+
 /* Tiny inventory-sprite motion for illustrated objects on the About page.
    The stepped timing keeps the movement in the same chunky pixel language. */
 @keyframes kit-pixel-idle {

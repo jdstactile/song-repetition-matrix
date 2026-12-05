@@ -8,6 +8,10 @@
 // SVC = service for others, JOY = fun/experiments, BIZ = money work, DTY = duty/busywork.
 export type WorkCategory = 'SVC' | 'JOY' | 'BIZ' | 'DTY';
 
+// What the piece IS, for the Preview Work filter. An item can be several kinds;
+// an empty list (paintings, books, stat cards) shows only under "Work dump".
+export type WorkKind = 'website' | 'mobile' | 'saas' | 'brand';
+
 export interface WorkLinkItem {
   label: string;
   url: string;
@@ -17,6 +21,7 @@ export interface WorkItem {
   src: string; // image or video URL (Vercel Blob)
   caption: string;
   category: WorkCategory;
+  kinds: WorkKind[];
   links: WorkLinkItem[];
   caseStudy?: string; // slug of a /work/[slug] case study this card links into
 }

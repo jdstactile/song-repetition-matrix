@@ -70,3 +70,55 @@ export function ScrambleSwapText({
     </span>
   );
 }
+
+// A label that scrambles and resolves back to itself on hover/focus, the same
+// noise as ScrambleSwapText but with one word. Listens on its nearest button or
+// link, so the whole hit area (padding included) triggers it, not just the
+// glyphs. The width is held by an invisible copy so neighbours don't shift.
+export function ScrambleText({
+  label,
+  className,
+  duration = 0.4,
+}: {
+  label: string;
+  className?: string;
+  duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    const host = el?.closest<HTMLElement>('button, a') ?? el;
+    if (!el || !host) return;
+    let tween: gsap.core.Tween | null = null;
+    const run = () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      tween?.kill();
+      tween = scrambleSwap(el, label, label, duration);
+    };
+    host.addEventListener('pointerenter', run);
+    host.addEventListener('focus', run);
+    return () => {
+      host.removeEventListener('pointerenter', run);
+      host.removeEventListener('focus', run);
+      tween?.kill();
+      el.textContent = label;
+    };
+  }, [label, duration]);
+
+  return (
+    <span className={cn('relative inline-block', className)}>
+      <span className="sr-only">{label}</span>
+      <span aria-hidden className="invisible whitespace-pre">
+        {label}
+      </span>
+      <span
+        ref={ref}
+        aria-hidden
+        className="absolute inset-0 flex items-center justify-center whitespace-pre"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
