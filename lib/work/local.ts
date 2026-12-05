@@ -103,17 +103,18 @@ export const LOCAL_WORK: LocalWorkItem[] = [
   { src: `${BLOB}/def2f904068bf508129457fa6b1f1bf152a06e98-1824x1365.png`, caption: "Build pipeline for a Unity game — every step green before the store build ships.", category: 'JOY', links: [] },
   { src: `${BLOB}/13c06a52226574bf93030a47cecb1de00eec3c3a.mp4`, caption: "Modular digital speed gauge design system", category: 'JOY', links: [{ label: "Explore", url: "https://garagekit.vercel.app/" }] },
 
-  // Client websites (2026-12): animated previews rendered from full-page
-  // captures (Baby Atelier + Bombay Trading School from Figma, MKS Exports from
-  // the live site) — a section deck, a grid zoom and a desktop + phone scroll. In public/work/.
+  // Client websites (2026-12): animated previews. MKS Exports is rendered from
+  // the live site as a section deck; Baby Atelier and Bombay Trading School are
+  // cover loops of the desktop site. In public/work/.
   { src: '/work/mks-deck.mp4', caption: "MKS Exports — the site for a women-led, Fair Trade leather workshop in Kolkata, dealt out one section at a time.", category: 'BIZ', links: MKS },
-  { src: '/work/baby-atelier-grid.mp4', caption: "The Baby Atelier — a store for kids' rooms. Every screen on one wall, cribs to gift cards to the mega menu.", category: 'BIZ', links: [] },
-  { src: '/work/bombay-trading-scroll.mp4', caption: "Bombay Trading School — the landing page on desktop and phone, from \"Trade-up the way you trade\" down to the enquiry form.", category: 'BIZ', links: [] },
+  { src: '/work/baby-atelier-cover.mp4', caption: "The Baby Atelier — a store for kids' rooms. The mega menu opens on nightwear and linen, then the page rolls down to the Dubai launch.", category: 'BIZ', links: [] },
+  { src: '/work/bombay-trading-cover.mp4', caption: "Bombay Trading School — \"Trade-up the way you trade\", a ticker running under the hero, then the class video and the numbers on retail losses.", category: 'BIZ', links: [] },
 
   // Mobile app redesigns (2026-12): self-initiated concepts, re-imagining old
   // client and agency apps. In public/work/.
   { src: '/work/foovy-flow.jpg', caption: "Foovy, a food-waste app, redesigned — scan the shopping bag, sort it into fridge, freezer or cupboard, then share the basket.", category: 'JOY', links: [] },
   { src: '/work/foovy-freshness.jpg', caption: "Foovy's fridge, redesigned — every item gets a freshness ring that counts down from green to amber to red.", category: 'JOY', links: [] },
   { src: '/work/lego-stop-code.mp4', caption: "A redesign of a LEGO moulding-hall phone app — an alarm comes in, and the stop code is two taps away.", category: 'JOY', links: [] },
-  { src: '/work/dr-radio.mp4', caption: "A DR radio concept — now playing, a sleep timer, waking up to P1, all in big friendly numbers.", category: 'JOY', links: [] },
+  { src: '/work/dr-radio-trio.mp4', caption: "A DR radio concept — now playing, a sleep timer and waking up to P1, side by side in big friendly numbers.", category: 'JOY', links: [] },
+  { src: '/work/dr-radio-demo.mp4', caption: "The DR radio concept in use — drag the scale to seek, turn the sleep dial, roll the alarm to 06:30, paint the EQ, pick a station, jump a chapter.", category: 'JOY', links: [] },
 ]
