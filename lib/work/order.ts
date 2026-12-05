@@ -82,6 +82,11 @@ export const WORK_META: Record<string, { hue: number; type: WorkType; hash: stri
   'mks-deck.mp4': { hue: 20, type: 'web', hash: 'dc145deb818e' },
   'baby-atelier-grid.mp4': { hue: 160, type: 'web', hash: '61aaebb0258f' },
   'bombay-trading-scroll.mp4': { hue: 185, type: 'web', hash: '62ca63935f41' },
+  // Mobile app redesigns (2026-12), hues by eye.
+  'foovy-flow.jpg': { hue: 135, type: 'mobile', hash: '8f214a319757' },
+  'foovy-freshness.jpg': { hue: 200, type: 'mobile', hash: 'c88e6e938ff6' },
+  'lego-stop-code.mp4': { hue: 220, type: 'mobile', hash: '4035fa381ac7' },
+  'dr-radio.mp4': { hue: 40, type: 'mobile', hash: 'bb6b49580f79' },
 }
 
 export function workKey(src: string): string {

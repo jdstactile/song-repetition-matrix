@@ -109,4 +109,11 @@ export const LOCAL_WORK: LocalWorkItem[] = [
   { src: '/work/mks-deck.mp4', caption: "MKS Exports — the site for a women-led, Fair Trade leather workshop in Kolkata, dealt out one section at a time.", category: 'BIZ', links: MKS },
   { src: '/work/baby-atelier-grid.mp4', caption: "The Baby Atelier — a store for kids' rooms. Every screen on one wall, cribs to gift cards to the mega menu.", category: 'BIZ', links: [] },
   { src: '/work/bombay-trading-scroll.mp4', caption: "Bombay Trading School — the landing page on desktop and phone, from \"Trade-up the way you trade\" down to the enquiry form.", category: 'BIZ', links: [] },
+
+  // Mobile app redesigns (2026-12): self-initiated concepts, re-imagining old
+  // client and agency apps. In public/work/.
+  { src: '/work/foovy-flow.jpg', caption: "Foovy, a food-waste app, redesigned — scan the shopping bag, sort it into fridge, freezer or cupboard, then share the basket.", category: 'JOY', links: [] },
+  { src: '/work/foovy-freshness.jpg', caption: "Foovy's fridge, redesigned — every item gets a freshness ring that counts down from green to amber to red.", category: 'JOY', links: [] },
+  { src: '/work/lego-stop-code.mp4', caption: "A redesign of a LEGO moulding-hall phone app — an alarm comes in, and the stop code is two taps away.", category: 'JOY', links: [] },
+  { src: '/work/dr-radio.mp4', caption: "A DR radio concept — now playing, a sleep timer, waking up to P1, all in big friendly numbers.", category: 'JOY', links: [] },
 ]
