@@ -7,6 +7,7 @@ import { DialRoot } from 'dialkit'
 import { Providers } from './providers'
 import { AudioUI } from '@/lib/audio-context'
 import { DitherTransition } from '@/components/dither-transition'
+import { SiteLoader } from '@/components/site-loader'
 import { ViewportEdges } from '@/components/viewport-edges'
 import { ContentProvider } from '@/components/content-provider'
 import { AgentationDev } from '@/components/dev/agentation-dev'
@@ -121,6 +122,7 @@ export default async function RootLayout({
           </ContentProvider>
           <AudioUI />
           <DitherTransition />
+          <SiteLoader />
         </Providers>
         {/* Direct child of <body> so the fixed edge strips have no transformed ancestor. */}
         <ViewportEdges />

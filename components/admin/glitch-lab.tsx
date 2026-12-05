@@ -43,14 +43,14 @@ type Settings = {
 
 const DEFAULTS: Settings = {
   source: 'lcd',
-  swinger: true,
-  color: 'green',
+  swinger: false,
+  color: 'ice',
   squiggle: true,
   squiggleColors: 'figma',
   squiggleAt: 0.4,
   tubeRig: 'slither',
   tubeDuration: 1.8,
-  preset: 'burst',
+  preset: 'gridCorrupt',
   intensity: 0.85,
   stepFps: 15,
   burstEvery: 1.8,

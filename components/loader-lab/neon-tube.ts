@@ -87,22 +87,23 @@ export interface TubeOptions {
   rim: number;
 }
 
+// Joy's tuned slither: the site loader's tube (glitch loader, first load).
 export const TUBE_DEFAULTS: TubeOptions = {
   rig: 'slither',
-  path: 'figma',
+  path: 'generated',
   seed: 1,
   duration: 1.8,
-  ease: 'surge',
+  ease: 'linear',
   scale: 1.1,
   thickness: 1,
-  length: 0.62,
-  wiggle: 0.3,
-  wavelength: 7,
-  wiggleSpeed: 1.6,
+  length: 0.9,
+  wiggle: 0.13,
+  wavelength: 6.5,
+  wiggleSpeed: 0.8,
   stiffness: 0.35,
   damping: 0.1,
-  tilt: 0,
-  gradient: 'body',
+  tilt: -11,
+  gradient: 'screen',
   stops: FIGMA_TUBE_STOPS,
   glow: 0.85,
   highlight: 1,
