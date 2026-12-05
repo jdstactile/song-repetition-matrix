@@ -5,6 +5,7 @@ import { CircleButton, circleTexts } from '@/components/circle-button';
 import { isVideo } from '@/components/work-preview';
 import { useWork } from '@/components/content-provider'
 import { MediaLoading } from '@/components/media-loading';
+import type { WorkItem } from '@/lib/content/types';
 
 // Marquee physics — tuned live via the old dialkit panel, now baked in.
 const PHYSICS = { driftSpeed: 0.5, wheelSpeed: 0.8, dragSpeed: 1.1, friction: 0.94 };
@@ -12,8 +13,10 @@ const PHYSICS = { driftSpeed: 0.5, wheelSpeed: 0.8, dragSpeed: 1.1, friction: 0.
 // Auto-scrolling filmstrip of every project. Drifts right→left, and can be
 // flung (drag with momentum) or scrolled (vertical wheel → horizontal travel):
 // fling fast and it flies with motion blur, then eases back to the drift.
-export function WorkMarquee() {
-  const WORK_ITEMS = useWork();
+// Pass `items` to show a subset (the Preview filter); defaults to all Work.
+export function WorkMarquee({ items: subset }: { items?: WorkItem[] } = {}) {
+  const allWork = useWork();
+  const WORK_ITEMS = subset ?? allWork;
 
   const trackRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -28,17 +31,32 @@ export function WorkMarquee() {
   const [centeredIdx, setCenteredIdx] = useState(0);
   const [fast, setFast] = useState(false); // flung fast → "whheeee!!" instead of the caption
 
-  // Two copies so translating by one set-width wraps seamlessly.
-  const items = [...WORK_ITEMS, ...WORK_ITEMS];
+  // Enough copies that translating by one set-width wraps seamlessly: two for
+  // the full reel, more when a filter leaves a set narrower than the screen.
+  const [copies, setCopies] = useState(2);
+  const copiesRef = useRef(copies);
+  copiesRef.current = copies;
+  const items = Array.from({ length: copies }, () => WORK_ITEMS).flat();
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
 
-    const measure = () => { halfRef.current = track.scrollWidth / 2 || 1; };
+    // One set's width = where the second copy starts (includes the gap that
+    // follows the set's last item, so the wrap lands pixel-exact).
+    const measure = () => {
+      const n = WORK_ITEMS.length;
+      const first = itemRefs.current[0];
+      const second = itemRefs.current[n];
+      const setWidth = (first && second ? second.offsetLeft - first.offsetLeft : track.scrollWidth / copiesRef.current) || 1;
+      halfRef.current = setWidth;
+      const needed = Math.max(2, Math.ceil(window.innerWidth / setWidth) + 1);
+      if (needed !== copiesRef.current) setCopies(needed);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(track);
+    window.addEventListener('resize', measure);
 
     let frame = 0;
     const step = () => {
@@ -75,6 +93,7 @@ export function WorkMarquee() {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       ro.disconnect();
+      window.removeEventListener('resize', measure);
     };
   }, [WORK_ITEMS.length]);
 

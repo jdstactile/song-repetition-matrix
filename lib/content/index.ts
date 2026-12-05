@@ -1,6 +1,7 @@
 import { ABOUT, INSPIRATION } from './about';
 import { LOCAL_WORK } from '@/lib/work/local';
 import { orderWork } from '@/lib/work/order';
+import { kindsFor } from '@/lib/work/kinds';
 import { LOCAL_WRITINGS, LOCAL_WRITING_DOCS, sortByNumber } from '@/lib/writings/local';
 import type {
   AboutDoc, InspirationItem, WorkItem, Writing, WritingListItem, WritingNav,
@@ -12,8 +13,9 @@ import type {
 export * from './types';
 
 export function getWork(): WorkItem[] {
-  // Rainbow-sort + de-dupe the whole Work list (see lib/work/order.ts).
-  return orderWork(LOCAL_WORK);
+  // Rainbow-sort + de-dupe the whole Work list (see lib/work/order.ts), then
+  // attach each item's kinds from content/work-kinds.json.
+  return orderWork(LOCAL_WORK).map((w) => ({ ...w, kinds: kindsFor(w.src) }));
 }
 
 export function getAbout(): AboutDoc {

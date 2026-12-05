@@ -1,5 +1,9 @@
 import type { WorkItem, WorkLinkItem } from '@/lib/content/types'
 
+// Kinds (website / mobile / saas / brand) are NOT set here: they live in
+// content/work-kinds.json, edited from the /admin/work gallery.
+type LocalWorkItem = Omit<WorkItem, 'kinds'>
+
 // Vercel Blob store used across the site for large media (audio, covers, work).
 const BLOB = 'https://yqyhl5b6mya2r8ci.public.blob.vercel-storage.com/work'
 
@@ -7,11 +11,12 @@ const BLOB = 'https://yqyhl5b6mya2r8ci.public.blob.vercel-storage.com/work'
 // Cassi screens all link to the live site; Sanity items' links are managed in
 // the Studio.
 const CASSI: WorkLinkItem[] = [{ label: 'View Live', url: 'https://cassihome.com/' }]
+const MKS: WorkLinkItem[] = [{ label: 'View Live', url: 'https://www.mks-export.com' }]
 const INSIDER: WorkLinkItem[] = [{ label: 'View Live', url: 'https://insiderone.com/product-demo-hub/?filters=CHANNEL%3DEmail#get_demo' }]
 
 // Bespoke Work items hosted outside Sanity (uploaded to Vercel Blob). Prepended
 // to the Sanity-fed Work list so they lead the Work Preview.
-export const LOCAL_WORK: WorkItem[] = [
+export const LOCAL_WORK: LocalWorkItem[] = [
   { src: `${BLOB}/canvas-stickynote.mp4`, caption: "A draggable sticky-note canvas — an infinite whiteboard minus the ceremony.", category: 'SVC', links: [] },
   { src: `${BLOB}/property-listing-02.png`, caption: "Cassi — a home's full profile from just an address: value, flood-zone risk, the works.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/mortgage-upload-01.png`, caption: "Cassi — a mortgage assistant that reads your terms and says, plainly, whether to refinance.", category: 'SVC', links: CASSI },
@@ -97,4 +102,11 @@ export const LOCAL_WORK: WorkItem[] = [
   { src: `${BLOB}/2b92ccb1a684f606d4e32c4eac32e1592cde9c48-2457x1842.png`, caption: "Illustration set for an email platform — one visual language across every empty state.", category: 'BIZ', links: INSIDER },
   { src: `${BLOB}/def2f904068bf508129457fa6b1f1bf152a06e98-1824x1365.png`, caption: "Build pipeline for a Unity game — every step green before the store build ships.", category: 'JOY', links: [] },
   { src: `${BLOB}/13c06a52226574bf93030a47cecb1de00eec3c3a.mp4`, caption: "Modular digital speed gauge design system", category: 'JOY', links: [{ label: "Explore", url: "https://garagekit.vercel.app/" }] },
+
+  // Client websites (2026-12): animated previews rendered from full-page
+  // captures (Baby Atelier + Bombay Trading School from Figma, MKS Exports from
+  // the live site) — a section deck, a grid zoom and a desktop + phone scroll. In public/work/.
+  { src: '/work/mks-deck.mp4', caption: "MKS Exports — the site for a women-led, Fair Trade leather workshop in Kolkata, dealt out one section at a time.", category: 'BIZ', links: MKS },
+  { src: '/work/baby-atelier-grid.mp4', caption: "The Baby Atelier — a store for kids' rooms. Every screen on one wall, cribs to gift cards to the mega menu.", category: 'BIZ', links: [] },
+  { src: '/work/bombay-trading-scroll.mp4', caption: "Bombay Trading School — the landing page on desktop and phone, from \"Trade-up the way you trade\" down to the enquiry form.", category: 'BIZ', links: [] },
 ]

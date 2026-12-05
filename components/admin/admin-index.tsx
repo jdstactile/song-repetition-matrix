@@ -3,6 +3,7 @@ import { LOCAL_WRITINGS } from '@/lib/writings/local';
 import { LabShell } from '@/components/labs/lab-shell';
 
 const LABS = [
+  { href: '/admin/work', title: 'Work', meta: 'Tag every piece for the Preview filter' },
   { href: '/admin/stamp-lab', title: 'Stamp lab', meta: 'Guestbook stamps + notebook' },
   { href: '/admin/ui', title: 'Component lab', meta: 'JdS System · every Base UI component' },
   { href: '/admin/glitch-lab', title: 'Glitch lab', meta: 'Glitch page loaders' },

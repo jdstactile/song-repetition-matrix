@@ -77,6 +77,11 @@ export const WORK_META: Record<string, { hue: number; type: WorkType; hash: stri
   'gridwork-inspections.png': { hue: 175, type: 'web', hash: 'b887ced2670f' },
   'shiftboard-absence.png': { hue: 260, type: 'web', hash: '5a745ddd26ad' },
   'storyboard-panel-redesign.mp4': { hue: 145, type: 'web', hash: '0272353256a6' },
+  // Client-website animated previews (2026-12). Hues set by eye to each loop's
+  // backdrop so they spread through the reel instead of trailing at the end.
+  'mks-deck.mp4': { hue: 20, type: 'web', hash: 'dc145deb818e' },
+  'baby-atelier-grid.mp4': { hue: 160, type: 'web', hash: '61aaebb0258f' },
+  'bombay-trading-scroll.mp4': { hue: 185, type: 'web', hash: '62ca63935f41' },
 }
 
 export function workKey(src: string): string {
