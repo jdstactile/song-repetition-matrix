@@ -17,6 +17,8 @@ type SourceName = 'lcd' | 'segment' | 'solid';
 
 type Settings = {
   source: SourceName;
+  /** Show the swinger. Off = an empty screen, so only the glitch (and tube) play. */
+  swinger: boolean;
   /** Palette preset name or a custom '#rrggbb' accent. */
   color: string;
   squiggle: boolean;
@@ -41,6 +43,7 @@ type Settings = {
 
 const DEFAULTS: Settings = {
   source: 'lcd',
+  swinger: true,
   color: 'green',
   squiggle: true,
   squiggleColors: 'figma',
@@ -115,7 +118,7 @@ export function GlitchLab() {
   const tube = useMemo(() => ({ rig: s.tubeRig, duration: s.tubeDuration }), [s.tubeRig, s.tubeDuration]);
   const sources = useMemo(() => makeSources(palette), [palette]);
   const shared = {
-    source: sources[s.source],
+    source: s.swinger ? sources[s.source] : sources.none,
     palette,
     squiggle: s.squiggle,
     squiggleColors: s.squiggleColors,
@@ -361,7 +364,9 @@ function Controls({
   return (
     <aside className="lab-stack-l min-w-0" aria-label="Glitch controls">
       <Group title="Source">
+        <SwitchRow label="Swing animation" on={s.swinger} onChange={(v) => set('swinger', v)} />
         <Choices
+          disabled={!s.swinger}
           label="Source"
           value={s.source}
           onChange={(v) => set('source', v)}
@@ -458,14 +463,16 @@ function Choices<V extends string>({
   value,
   onChange,
   options,
+  disabled,
 }: {
   label: string;
   value: V;
   onChange: (v: V) => void;
   options: [V, string][];
+  disabled?: boolean;
 }) {
   return (
-    <ToggleGroup aria-label={label} value={[value]} onValueChange={(v) => v[0] && onChange(v[0] as V)} className="flex-wrap">
+    <ToggleGroup aria-label={label} disabled={disabled} value={[value]} onValueChange={(v) => v[0] && onChange(v[0] as V)} className="flex-wrap">
       {options.map(([k, text]) => (
         <Toggle key={k} value={k}>
           {text}
@@ -662,8 +669,13 @@ const SOURCE_LABELS: Record<SourceName, string> = {
 };
 
 // Sources are built per palette: the swinger bakes its colours into sprites.
-function makeSources(palette: LoaderPalette): Record<SourceName, FrameSource> {
+function makeSources(palette: LoaderPalette): Record<SourceName | 'none', FrameSource> {
   return {
+    // Swing animation off: just the empty screen for the glitch to corrupt.
+    none: (ctx, w, h) => {
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, w, h);
+    },
     lcd: createLcdSwinger({ style: 'pixel', palette }),
     segment: createLcdSwinger({ style: 'segment', palette }),
     solid: makeSolidSwinger(palette),
