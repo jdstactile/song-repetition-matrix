@@ -100,6 +100,13 @@
   outline: 2px solid var(--cte-focus);
   outline-offset: 2px;
 }
+/* The one selected card in a set (the style / rig / preset on stage). Shared so
+   every lab marks selection the same way: muted fill plus the accent ring. */
+.lab-card[data-selected],
+.lab-card[data-selected]:hover {
+  background: var(--cte-surface-muted);
+  box-shadow: inset 0 0 0 max(2px, var(--border-m)) var(--cte-accent), var(--shadow-s);
+}
 
 /* A specimen well: a theme-surface frame around a fill that encodes something
    real (e.g. the notebook paper a stamp sits on), passed inline. The theme has
