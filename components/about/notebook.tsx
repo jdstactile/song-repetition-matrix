@@ -105,8 +105,12 @@ export const Notebook = forwardRef<
     onTurn?: (dir: 'next' | 'prev') => void;
     canTurnPrev?: boolean;
     canTurnNext?: boolean;
-    /** Width of each turn band, as a fraction of the whole spread. */
+    /** Width of each turn band, as a fraction of the visible page area. */
     edgeZone?: number;
+    /** Which part of the spread fills the frame. 'spread' shows both leaves;
+     *  'left' / 'right' show one leaf at full width (phones), sliding between
+     *  them. Ink coordinates stay in whole-spread 0–1 space either way. */
+    view?: 'spread' | 'left' | 'right';
   }
 >(function Notebook(
   {
@@ -120,7 +124,8 @@ export const Notebook = forwardRef<
     onTurn,
     canTurnPrev = true,
     canTurnNext = true,
-    edgeZone = 0.11,
+    edgeZone,
+    view = 'spread',
   },
   ref,
 ) {
@@ -141,13 +146,21 @@ export const Notebook = forwardRef<
     turnDuration,
   } = design;
 
-  // The outer edge of each leaf turns the book; the interior is left to the page
-  // so "press anywhere to leave your mark" stays true of the paper you can
-  // actually write on.
+  // The visible window of the spread, in spread fractions. A single leaf is half
+  // the spread, so it gets a wider band to stay a comfortable thumb target.
+  const single = view !== 'spread';
+  const lo = view === 'right' ? 0.5 : 0;
+  const hi = view === 'left' ? 0.5 : 1;
+  const zone = edgeZone ?? (single ? 0.16 : 0.11);
+
+  // The outer edge of the visible page turns the book; the interior is left to
+  // the page so "press anywhere to leave your mark" stays true of the paper you
+  // can actually write on.
   const edgeAt = (x: number): 'next' | 'prev' | null => {
     if (!onTurn) return null;
-    if (canTurnNext && x >= 1 - edgeZone) return 'next';
-    if (canTurnPrev && x <= edgeZone) return 'prev';
+    const u = (x - lo) / (hi - lo);
+    if (canTurnNext && u >= 1 - zone) return 'next';
+    if (canTurnPrev && u <= zone) return 'prev';
     return null;
   };
 
@@ -159,7 +172,10 @@ export const Notebook = forwardRef<
   };
 
   return (
-    <div className="relative w-full" style={{ perspective: `${perspective}px` }}>
+    <div
+      className={`relative w-full ${single ? 'overflow-hidden' : ''}`}
+      style={{ perspective: `${perspective}px`, borderRadius: single ? cornerRadius : undefined }}
+    >
       {/* Contact shadow on the desk. Behind the spread and inset, so it reads as
           contact rather than a halo. */}
       <div
@@ -177,7 +193,14 @@ export const Notebook = forwardRef<
 
       <div
         className="relative"
-        style={{ transform: `rotateX(${tiltX}deg)`, aspectRatio: `${leafAspect * 2}` }}
+        style={{
+          // One leaf at full width: the spread is laid out twice as wide and
+          // slid so the chosen leaf fills the frame.
+          width: single ? '200%' : undefined,
+          transform: `${single ? `translateX(${view === 'right' ? '-50%' : '0%'}) ` : ''}rotateX(${tiltX}deg)`,
+          transition: single ? 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+          aspectRatio: `${leafAspect * 2}`,
+        }}
       >
         {/* Page stack: slivers peeking past each outer edge. Edges only — never
             pointer targets. */}
@@ -254,9 +277,11 @@ export const Notebook = forwardRef<
                 aria-hidden
                 className="pointer-events-none absolute inset-y-0 transition-opacity duration-200"
                 style={{
-                  [dir === 'prev' ? 'left' : 'right']: 0,
-                  width: `${edgeZone * 100}%`,
-                  opacity: edge === dir ? 1 : 0.32,
+                  [dir === 'prev' ? 'left' : 'right']: `${(dir === 'prev' ? lo : 1 - hi) * 100}%`,
+                  width: `${zone * (hi - lo) * 100}%`,
+                  // Touch has no hover to arm a band, so a single leaf keeps its
+                  // chevrons legible at rest.
+                  opacity: edge === dir ? 1 : single ? 0.85 : 0.32,
                   background: `linear-gradient(to ${dir === 'prev' ? 'right' : 'left'},
                     rgba(237,234,224,${edge === dir ? 0.09 : 0.035}) 0%, rgba(237,234,224,0) 100%)`,
                   borderRadius: cornerRadius,
@@ -310,10 +335,12 @@ export const Notebook = forwardRef<
               />
             </div>
           )}
-
-          {overlay}
         </div>
       </div>
+
+      {/* Status chrome centres on the visible frame, not the (possibly
+          double-width) spread. */}
+      {overlay}
     </div>
   );
 });

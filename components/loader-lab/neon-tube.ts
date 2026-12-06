@@ -183,10 +183,37 @@ function catmull(pts: readonly Pt[], sub: number): [number, number][] {
 
 const H_STEP = 2; // track resolution, px
 
+// Portrait stages (phones): sized off the width alone, the tube was a thin
+// strip across the middle of a tall screen. Instead the track is sized off the
+// height, so the tube is ~2× thicker and runs off both edges, and it climbs
+// more steeply so the squiggle sweeps the screen diagonally.
+const PORTRAIT_REACH = 1; // track width as a multiple of stage height (× o.scale)
+const PORTRAIT_TILT = 3; // multiplier on o.tilt
+
 // ---------------------------------------------------------------------------
 
-const FILTER_OK =
-  typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype;
+// Does `ctx.filter = 'blur()'` actually blur? Feature-testing the property
+// isn't enough: iOS Safari exposes it but ignores it, so the glow drew as a
+// hard, quarter-res copy of the tube. Measured once by blurring a single pixel
+// and checking that ink spread to its neighbour. Where it doesn't, the glow and
+// highlight blur with canvas shadows instead, which every engine renders.
+let filterOk: boolean | null = null;
+function canvasBlurWorks(): boolean {
+  if (filterOk !== null) return filterOk;
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 9;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g || !('filter' in g)) return (filterOk = false);
+    g.filter = 'blur(2px)';
+    g.fillStyle = '#fff';
+    g.fillRect(4, 4, 1, 1);
+    filterOk = g.getImageData(2, 4, 1, 1).data[3] > 0;
+  } catch {
+    filterOk = false;
+  }
+  return filterOk;
+}
 
 function layer(w: number, h: number, c?: HTMLCanvasElement) {
   c ??= document.createElement('canvas');
@@ -264,9 +291,12 @@ export class NeonTube {
       minx = Math.min(minx, x); maxx = Math.max(maxx, x);
       miny = Math.min(miny, y); maxy = Math.max(maxy, y);
     }
-    const u = (W * o.scale) / (maxx - minx);
+    const portrait = H > W * 1.2;
+    const span = portrait ? Math.max(W, H * PORTRAIT_REACH) : W;
+    const tilt = portrait ? o.tilt * PORTRAIT_TILT : o.tilt;
+    const u = (span * o.scale) / (maxx - minx);
     const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
-    const a = (o.tilt * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const a = (tilt * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
     const px = catmull(src, 10).map(([x, y]): [number, number] => {
       const X = (x - cx) * u, Y = (y - cy) * u;
       return [W / 2 + X * ca - Y * sa, H / 2 + X * sa + Y * ca];
@@ -292,7 +322,7 @@ export class NeonTube {
     this.Lb = Math.max(this.T, o.length * coreLen);
 
     // straight lead-in/out along the end tangents, long enough to hide the body
-    const lead = this.Lb + this.T * 2 + W * 0.15;
+    const lead = this.Lb + this.T * 2 + span * 0.15;
     const leadN = Math.ceil(lead / H_STEP);
     const dir = (i0: number, i1: number) => {
       const dx = core[i1 * 2] - core[i0 * 2], dy = core[i1 * 2 + 1] - core[i0 * 2 + 1];
@@ -520,13 +550,16 @@ export class NeonTube {
    * overlapping its neighbour by a sample (round caps between runs show up as
    * beads where the colours differ), plus round end caps as discs.
    */
-  private strokeBody(g: CanvasRenderingContext2D) {
+  private strokeBody(g: CanvasRenderingContext2D, shadow = false) {
     const n = this.bn;
     const r = g.lineWidth / 2;
+    // Shadow-blur glow: each run casts a halo in its own colour.
+    if (shadow) g.shadowColor = this.colors[0];
     g.fillStyle = this.colors[0];
     g.beginPath();
     g.arc(this.bx[0], this.by[0], r, 0, Math.PI * 2);
     g.fill();
+    if (shadow) g.shadowColor = this.colors[n - 1];
     g.fillStyle = this.colors[n - 1];
     g.beginPath();
     g.arc(this.bx[n - 1], this.by[n - 1], r, 0, Math.PI * 2);
@@ -539,6 +572,7 @@ export class NeonTube {
       let j = i + 1;
       while (j < n - 1 && this.colors[j] === c) j++;
       g.strokeStyle = c;
+      if (shadow) g.shadowColor = c;
       g.beginPath();
       g.moveTo(this.bx[i], this.by[i]);
       for (let k = i + 1; k <= Math.min(n - 1, j + 1); k++) g.lineTo(this.bx[k], this.by[k]);
@@ -563,6 +597,7 @@ export class NeonTube {
       this.colors[i] = this.lut[Math.round(clamp01(u) * 255)];
     }
 
+    const blurOk = canvasBlurWorks();
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -576,12 +611,28 @@ export class NeonTube {
       g.setTransform(q, 0, 0, q, 0, 0);
       g.lineCap = 'round';
       g.lineJoin = 'round';
-      g.lineWidth = T * (FILTER_OK ? 1 : 1.5);
-      this.strokeBody(g);
+      g.lineWidth = T;
+      if (blurOk) {
+        this.strokeBody(g);
+      } else {
+        // Only the shadow should land, like the blurred copy above: draw the
+        // body far off to the left and cast its shadow back. The body runs
+        // well past the stage on its lead-in/out, so the shift is several
+        // stage widths, not one. Shadow offset and blur are in device px,
+        // untouched by the transform; shadowBlur ≈ 2σ, σ = 0.36·T at 1/q scale.
+        const off = c.width * 8;
+        g.setTransform(q, 0, 0, q, -off, 0);
+        g.shadowOffsetX = off;
+        g.shadowBlur = 2 * T * 0.36 * q;
+        this.strokeBody(g, true);
+        g.shadowBlur = 0;
+        g.shadowOffsetX = 0;
+        g.shadowColor = 'transparent';
+      }
       ctx.globalAlpha = Math.min(1, o.glow);
-      if (FILTER_OK) ctx.filter = `blur(${(T * 0.36).toFixed(1)}px)`;
+      if (blurOk) ctx.filter = `blur(${(T * 0.36).toFixed(1)}px)`;
       ctx.drawImage(c, 0, 0, W, H);
-      ctx.filter = 'none';
+      if (blurOk) ctx.filter = 'none';
       ctx.globalAlpha = 1;
     }
 
@@ -648,9 +699,21 @@ export class NeonTube {
       A.g.globalCompositeOperation = 'destination-out';
       A.g.lineWidth = T;
       this.strokeSpine(A.g, 0, T * 0.184);
-      if (FILTER_OK) B.g.filter = `blur(${(T * 0.148 * q).toFixed(1)}px)`;
-      B.g.drawImage(A.c, 0, 0);
-      B.g.filter = 'none';
+      const sigma = T * 0.148 * q;
+      if (blurOk) {
+        B.g.filter = `blur(${sigma.toFixed(1)}px)`;
+        B.g.drawImage(A.c, 0, 0);
+        B.g.filter = 'none';
+      } else {
+        // Draw A off-canvas so only its blurred shadow lands on B.
+        B.g.shadowColor = '#fff';
+        B.g.shadowBlur = 2 * sigma;
+        B.g.shadowOffsetX = A.c.width;
+        B.g.drawImage(A.c, -A.c.width, 0);
+        B.g.shadowBlur = 0;
+        B.g.shadowOffsetX = 0;
+        B.g.shadowColor = 'transparent';
+      }
       B.g.setTransform(q, 0, 0, q, 0, 0);
       B.g.globalCompositeOperation = 'destination-in';
       B.g.lineWidth = T;
