@@ -32,6 +32,29 @@ const LOAD_CAP_MS = 2500;
 const GIVE_UP_MS = 9000;
 
 export const SITE_LOADED_EVENT = 'site:loaded';
+// Fired as the loader starts glitching out, when the page first shows through.
+export const SITE_REVEAL_EVENT = 'site:reveal';
+let revealed = false;
+
+/** True once the first-load loader has started revealing the page (at once on
+ *  later client navigations). For entrances that should play in view, not
+ *  behind the cover. */
+export function useSiteRevealed() {
+  const [on, setOn] = useState(revealed);
+  useEffect(() => {
+    if (revealed) return setOn(true);
+    const show = () => setOn(true);
+    window.addEventListener(SITE_REVEAL_EVENT, show, { once: true });
+    return () => window.removeEventListener(SITE_REVEAL_EVENT, show);
+  }, []);
+  return on;
+}
+
+function reveal() {
+  if (revealed) return;
+  revealed = true;
+  window.dispatchEvent(new Event(SITE_REVEAL_EVENT));
+}
 
 export function SiteLoader() {
   const [ready, setReady] = useState(false);
@@ -99,8 +122,12 @@ export function SiteLoader() {
         minLoop={MIN_LOOP_MS}
         done={ready}
         pauseOffscreen={false}
-        onPhase={setPhase}
+        onPhase={(p) => {
+          setPhase(p);
+          if (p === 'exit' || p === 'done') reveal();
+        }}
         onDone={() => {
+          reveal();
           setGone(true);
           window.dispatchEvent(new Event(SITE_LOADED_EVENT));
         }}
