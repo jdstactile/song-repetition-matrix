@@ -43,14 +43,15 @@ export function WorkReel() {
       </div>
 
       {/* The filter dial, pinned to the bottom above the reel's drag surface.
-          Cut short so the wheel reads as rising out of the screen's bottom
-          edge; labels further round trail off under its bottom fade. */}
+          Laid flat: a straight ruler sliding under the needle, its far labels
+          trailing off into the side fades. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center">
         <ArcDial
           items={DIAL_ITEMS}
           value={filter}
           onValueChange={setFilter}
           aria-label="Filter work"
+          straight
           className="pointer-events-auto max-w-[820px]"
           style={{ height: 'var(--dial-h)' }}
         />
