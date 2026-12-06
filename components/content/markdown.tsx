@@ -1,4 +1,5 @@
 import ReactMarkdown from 'react-markdown';
+import { LeanLabel } from '@/components/lean-text';
 
 const RULE = 'rgba(237,234,224,0.15)';
 
@@ -16,8 +17,8 @@ export function ArticleMarkdown({ source }: { source: string }) {
         strong: ({ children }) => <strong className="font-semibold">{children}</strong>,
         em: ({ children }) => <em className="italic">{children}</em>,
         a: ({ href, children }) => (
-          <a href={href} className="underline underline-offset-4 decoration-1 hover:opacity-70 transition-opacity" style={{ textDecorationColor: RULE }}>
-            {children}
+          <a href={href} className="underline underline-offset-4 decoration-1 transition-colors hover:text-[#2CA152]" style={{ textDecorationColor: RULE }}>
+            <LeanLabel>{children}</LeanLabel>
           </a>
         ),
         blockquote: ({ children }) => (

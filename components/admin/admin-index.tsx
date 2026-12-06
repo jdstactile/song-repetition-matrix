@@ -9,6 +9,7 @@ const LABS = [
   { href: '/admin/glitch-lab', title: 'Glitch lab', meta: 'Glitch page loaders' },
   { href: '/admin/swing-lab', title: 'Swing lab', meta: 'LCD swinger silhouettes' },
   { href: '/admin/tube-lab', title: 'Tube lab', meta: 'Rigged neon tube' },
+  { href: '/admin/type-lab', title: 'Type lab', meta: 'Joyful text animations' },
 ];
 
 export function AdminIndex() {

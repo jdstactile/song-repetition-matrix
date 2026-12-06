@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { MobileGallery } from './mobile-gallery';
 import { WorkCarousel } from './work/work-carousel';
 import { useWork } from './content-provider';
+import { LeanLabel } from '@/components/lean-text';
 
 // SVC = service for others, JOY = fun/experiments, BIZ = money work, DTY = duty/busywork.
 export type { WorkCategory, WorkItem } from '@/lib/content/types';
@@ -125,7 +126,7 @@ export function WorkLink() {
             className={`absolute top-6 right-6 z-20 font-sans text-sm text-white/90 transition-all duration-300 hover:text-[#2CA152] ${carouselVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'}`}
             style={{ transitionDelay: carouselVisible ? '200ms' : '0ms' }}
           >
-            Cases
+            <LeanLabel>Cases</LeanLabel>
           </SiteLink>
 
           <div className={`relative z-10 w-full transition-all duration-500 ${carouselVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>

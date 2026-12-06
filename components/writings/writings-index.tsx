@@ -7,6 +7,7 @@ import type { WritingListItem } from '@/lib/content/types';
 import { SORTED_CASES } from '@/components/case-study/cases';
 import { ConstructionSign } from '@/components/icons/construction-sign';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
+import { LeanText } from '@/components/lean-text';
 
 const FG = '#EDEAE0';
 const RULE = 'rgba(237,234,224,0.15)';
@@ -89,9 +90,9 @@ function Row({
 
   const titleSpan = (
     <span
-      className={`inline-flex items-center gap-2 font-sans text-4xl md:text-6xl tracking-tight ${disabled ? 'font-light opacity-20' : ''} ${href ? 'transition-opacity group-hover:opacity-70' : ''}`}
+      className={`inline-flex items-center gap-2 font-sans text-4xl md:text-6xl tracking-tight ${disabled ? 'font-light opacity-20' : ''} ${href ? 'transition-colors group-hover:text-[#2CA152]' : ''}`}
     >
-      {title}
+      {href ? <LeanText text={title} /> : title}
       {external && href && (
         <ArrowUpRight strokeWidth={1} className="h-[0.6em] w-[0.6em] shrink-0" style={{ opacity: 0.5 }} aria-hidden />
       )}

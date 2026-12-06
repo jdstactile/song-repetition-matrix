@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { SiteLink } from '@/components/site-link';
+import { LeanLabel } from '@/components/lean-text';
 
 export default function NotFound() {
   return (
@@ -19,7 +20,7 @@ export default function NotFound() {
             href="/"
             className="mt-8 inline-flex items-center rounded-full border border-[#EDEAE0]/20 px-5 py-2.5 font-mono text-xs uppercase tracking-[0.16em] transition-colors hover:border-[#2CA152] hover:bg-[#2CA152] hover:text-white"
           >
-            Back to the entrance
+            <LeanLabel>Back to the entrance</LeanLabel>
           </SiteLink>
         </section>
 

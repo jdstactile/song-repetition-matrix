@@ -12,6 +12,7 @@ import { WarmupDots } from './swing-game/warmup-dots';
 import { DitherReveal } from './dither-reveal';
 import { SiteLink } from '@/components/site-link';
 import { BRAND } from '@/lib/brand';
+import { LeanText } from '@/components/lean-text';
 
 export type HoverTarget = null | 'about' | 'photography' | 'writings';
 
@@ -197,7 +198,7 @@ export function CenterStage({
                     href={s.href}
                     className="text-[var(--q-link)] transition-colors hover:text-white"
                   >
-                    {s.t}
+                    <LeanText text={s.t} />
                   </SiteLink>
                 ) : (
                   <span key={i}>{s.t}</span>
@@ -220,7 +221,7 @@ export function CenterStage({
         hidden={hoverTarget !== null}
       >
         <SiteLink href="/preview" className="text-white/90 hover:text-[#2CA152] transition-colors">
-          Preview Work
+          <LeanText text="Preview Work" />
         </SiteLink>
       </div>
 

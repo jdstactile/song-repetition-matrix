@@ -1,7 +1,7 @@
 import { SiteLink } from '@/components/site-link'
 import { BackLink } from '@/components/back-link'
 import { WorkReel } from '@/components/home/work-reel'
-import { ScrambleText } from '@/components/scramble-swap-text'
+import { LeanText } from '@/components/lean-text'
 
 // Full-screen work-preview reel: a rainbow-ordered filmstrip you can fling,
 // scroll, and drag, filtered by kind of work from the bottom bar. Its own page
@@ -16,7 +16,7 @@ export default function PreviewPage() {
         href="/writings?tab=cases"
         className="fixed top-[calc(1.25rem+var(--sat))] right-[calc(1.25rem+var(--sar))] z-50 font-sans text-sm text-white/90 transition-colors hover:text-[#2CA152]"
       >
-        <ScrambleText label="Cases" />
+        <LeanText text="Cases" />
       </SiteLink>
       {/* The reel, with its Work dump / Websites / Mobile apps / SaaS tools /
           Brand filter pinned to the bottom of the screen. */}

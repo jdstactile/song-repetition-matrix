@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArticleToc, type TocSection } from './article-toc'
 import { slugify } from '@/lib/writings/slug'
+import { LeanLabel } from '@/components/lean-text';
 
 const FG = '#EDEAE0'
 const RULE = 'rgba(237,234,224,0.15)'
@@ -74,9 +75,9 @@ function Img({ src, alt, caption }: { src: string; alt: string; caption?: string
 function A({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="underline underline-offset-4 decoration-1 hover:opacity-70 transition-opacity"
+      className="underline underline-offset-4 decoration-1 transition-colors hover:text-[#2CA152]"
       style={{ textDecorationColor: RULE }}>
-      {children}
+      <LeanLabel>{children}</LeanLabel>
     </a>
   )
 }

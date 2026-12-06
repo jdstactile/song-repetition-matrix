@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { LeanLabel } from '@/components/lean-text';
 
 const GUIDE_STEPS = [
   { delay: 0, text: 'Every word in the song gets a position along both axes of this grid.' },
@@ -61,9 +62,9 @@ export function PatternGuide({ active, restartKey }: PatternGuideProps) {
               href="https://github.com/colinmorris/SongSim"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-white/70 pointer-events-auto"
+              className="underline underline-offset-2 transition-colors hover:text-[#2CA152] pointer-events-auto"
             >
-              SongSim
+              <LeanLabel>SongSim</LeanLabel>
             </a>
             {' '}project.
           </p>
@@ -86,9 +87,9 @@ export function PatternGuide({ active, restartKey }: PatternGuideProps) {
                 href="https://github.com/colinmorris/SongSim"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 hover:text-white/70 pointer-events-auto"
+                className="underline underline-offset-2 transition-colors hover:text-[#2CA152] pointer-events-auto"
               >
-                SongSim
+                <LeanLabel>SongSim</LeanLabel>
               </a>
               {' '}project.
             </p>

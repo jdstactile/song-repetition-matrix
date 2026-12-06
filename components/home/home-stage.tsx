@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { SiteLink } from '@/components/site-link';
 import { CenterStage } from './center-stage';
-import { ScrambleSwapText } from '@/components/scramble-swap-text';
+import { LeanLabel, LeanSwapText } from '@/components/lean-text';
 import type { SwingSetHandle } from './swing-set';
 import { useSwingGame } from './swing-game/use-swing-game';
 
@@ -30,19 +30,19 @@ export function HomeStage() {
           rel="noopener noreferrer"
           className={linkCls}
         >
-          Photography
+          <LeanLabel>Photography</LeanLabel>
         </a>
         <SiteLink href="/about" className={linkCls} aria-label="Joy Sengupta">
-          {/* Logo on mobile, name on desktop — the name scrambles to “About Me” on hover */}
+          {/* Logo on mobile, name on desktop — the name turns over to “About Me” on hover and leans */}
           <img src="/icon.svg" alt="Joy Sengupta" className="w-10 h-10 md:hidden" />
-          <ScrambleSwapText
+          <LeanSwapText
             label="Joy Sengupta"
             hoverLabel="About Me"
             className="hidden md:inline-block"
           />
         </SiteLink>
         <SiteLink href="/writings" className={linkCls}>
-          Writings
+          <LeanLabel>Writings</LeanLabel>
         </SiteLink>
       </nav>
 
