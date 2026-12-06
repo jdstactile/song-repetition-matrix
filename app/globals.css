@@ -78,6 +78,21 @@ body {
   font-weight: 400;
   font-display: swap;
 }
+/* Cabinet Grotesk Black (Fontshare, ITF Free Font License): heading-face
+   variant, see .display-heading below. */
+@font-face {
+  font-family: 'Cabinet Grotesk';
+  src: url('/fonts/CabinetGrotesk-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+/* MC Delorme (Joy's file, single Regular): heading-face variant. */
+@font-face {
+  font-family: 'MC Delorme';
+  src: url('/fonts/MCDelorme.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Labor Union';
   src: url('/fonts/LaborUnion-Small.otf') format('opentype');
@@ -148,9 +163,9 @@ body {
   --font-mono: 'Praktikal', monospace;
   --font-heading: 'Praktikal', sans-serif;
   --font-body: 'Galeria', sans-serif;
-  /* Trial: Labor Union replaces Geist Pixel as the display face. Geist Pixel
-     stays registered — guestbook stamps name it directly (stamp-fonts.tsx). */
-  --font-pixel: 'Labor Union', 'Geist Pixel', monospace;
+  /* Geist Pixel is the display / heading face. Labor Union (trialled here)
+     stays registered above if we want it back. */
+  --font-pixel: 'Geist Pixel', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -440,4 +455,50 @@ body {
 }
 html[data-pixel-leading] .font-pixel {
   line-height: var(--pixel-leading);
+}
+
+/* Homepage hero quote: components/home/center-stage.tsx sets these vars from
+   its dial. Portrait screens get their own size / measure / alignment. */
+.hero-quote {
+  font-size: var(--q-size);
+  max-width: var(--q-measure);
+  text-align: var(--q-align);
+}
+@media (orientation: portrait) {
+  .hero-quote {
+    font-size: var(--q-size-p);
+    max-width: var(--q-measure-p);
+    text-align: var(--q-align-p);
+  }
+}
+
+/* Heading face. `.display-heading` marks the display headings (About lede,
+   the home preview words) — not post numbers or drop caps, which stay on
+   Geist Pixel. Default (no attribute, and production): MC Delorme, uppercase.
+   The dev "Display font · everywhere" dialkit panel can try the other faces
+   via html[data-heading-face]. Unlayered, so these win over Tailwind's
+   font-pixel / font-light utilities. */
+:root {
+  --heading-face: 'MC Delorme', sans-serif;
+}
+html[data-heading-face='pixel'] {
+  --heading-face: 'Geist Pixel', monospace;
+}
+html[data-heading-face='serif'] {
+  --heading-face: var(--font-geist-serif), 'Times New Roman', serif;
+}
+html[data-heading-face='cabinet'] {
+  --heading-face: 'Cabinet Grotesk', sans-serif;
+}
+.display-heading {
+  font-family: var(--heading-face);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+html[data-heading-face='pixel'] .display-heading,
+html[data-heading-face='serif'] .display-heading {
+  text-transform: none;
+}
+html[data-heading-face='cabinet'] .display-heading {
+  font-weight: 900;
 }
