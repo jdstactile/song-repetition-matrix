@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSyncExternalStore } from 'react';
 import { useAnimationFrame } from 'motion/react';
-import { paintSwingScene, type PushEffect } from './swing-scene';
+import { paintSwingScene, SCENE_H, SCENE_W, SWING_INTRO, type KidStyle, type PushEffect } from './swing-scene';
 import { ARC_START_RAD, countsAsKeyTap, countsAsPointerTap, isAssistiveClick } from '@/lib/swing-game/rules';
 
 export interface SwingSetHandle {
@@ -26,8 +26,21 @@ function subscribeMotion(onChange: () => void) {
 const reducedMotion = () => window.matchMedia(MOTION_QUERY).matches;
 const serverMotion = () => true;
 
-export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interactive?: boolean; onTap?: () => void }>(
-  function SwingSet({ className, interactive = false, onTap }, ref) {
+// Soft edges: the outer quarter each side and the band below the old box.
+const FADE =
+  'linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%), ' +
+  'linear-gradient(to bottom, #000 70%, transparent 100%)';
+
+// The entrance: 'hold' keeps the swing empty, 'play' runs the walk-in (the
+// computer boy sits, the kid pushes), 'off' is the settled scene.
+export type SwingIntro = 'off' | 'hold' | 'play';
+
+// Swing speed the kid's first push gives, about a 17° arc that the idle
+// drive then eases down to the usual 12°.
+const FIRST_PUSH = FREQUENCY * 0.3;
+
+export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interactive?: boolean; onTap?: () => void; intro?: SwingIntro; kid?: KidStyle }>(
+  function SwingSet({ className, interactive = false, onTap, intro = 'off', kid = 'round' }, ref) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const contextRef = useRef<CanvasRenderingContext2D | null>(null);
     const audioRef = useRef<AudioContext | null>(null);
@@ -37,6 +50,13 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interac
     const cap = useRef(PUSH);
     const state = useRef({ angle: 0, velocity: FREQUENCY * IDLE, boost: 0, speed: 1 });
     const reduce = useSyncExternalStore(subscribeMotion, reducedMotion, serverMotion);
+    const kidStyle = useRef(kid);
+    kidStyle.current = kid;
+    const introMode = useRef(intro);
+    introMode.current = intro;
+    const introStart = useRef<number | null>(null);
+    const introDone = useRef(intro === 'off');
+    const pushed = useRef(false);
 
     const playPush = useCallback((pitch = 1) => {
       // Only create/resume audio in a user gesture; no autoplay or downloaded asset.
@@ -77,6 +97,8 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interac
 
     const energize = useCallback((active: boolean) => { energized.current = active; }, []);
     const kick = useCallback((pitch = 1) => {
+      // A tap during the entrance skips to the settled scene.
+      introDone.current = true;
       const now = performance.now();
       if (now - lastPush.current < 120) return;
       lastPush.current = now;
@@ -102,7 +124,7 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interac
 
     useEffect(() => {
       contextRef.current = canvasRef.current?.getContext('2d') ?? null;
-      if (contextRef.current) paintSwingScene(contextRef.current, 0, 0);
+      if (contextRef.current) paintSwingScene(contextRef.current, 0, 0, undefined, introDone.current ? undefined : 0, { kid: kidStyle.current });
       return () => {
         contextRef.current = null;
         if (audioRef.current) void audioRef.current.close().catch(() => {});
@@ -110,12 +132,37 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interac
       };
     }, []);
 
-    useAnimationFrame((_time, delta) => {
+    useAnimationFrame((time, delta) => {
       const context = contextRef.current;
       if (!context) return;
       const s = state.current;
+      if (reduce) introDone.current = true;
+
+      let introT: number | undefined;
+      if (!introDone.current) {
+        if (introMode.current === 'play') {
+          introStart.current ??= time;
+          introT = (time - introStart.current) / 1000;
+        } else introT = 0;
+        if (introT >= SWING_INTRO.end) {
+          introDone.current = true;
+          introT = undefined;
+        }
+      }
+      // Before the kid's push the swing hangs still.
+      if (introT !== undefined && introT < SWING_INTRO.push) {
+        s.angle = 0;
+        s.velocity = 0;
+        if (canvasRef.current?.getClientRects().length) paintSwingScene(context, 0, 0, undefined, introT, { kid: kidStyle.current, time });
+        return;
+      }
+      if (introT !== undefined && !pushed.current) {
+        pushed.current = true;
+        s.velocity = FIRST_PUSH;
+        effect.current = { age: 0, angle: 0 };
+      }
       if (reduce) {
-        if (s.angle !== 0 || s.boost !== 0 || effect.current) paintSwingScene(context, 0, 0);
+        if (s.angle !== 0 || s.boost !== 0 || effect.current) paintSwingScene(context, 0, 0, undefined, undefined, { kid: kidStyle.current });
         s.angle = 0;
         s.velocity = FREQUENCY * IDLE;
         s.boost = 0;
@@ -141,17 +188,31 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interac
         effect.current.age += elapsed;
         if (effect.current.age >= 0.6) effect.current = undefined;
       }
-      if (canvasRef.current?.getClientRects().length) paintSwingScene(context, s.angle, s.velocity, effect.current);
+      if (canvasRef.current?.getClientRects().length) paintSwingScene(context, s.angle, s.velocity, effect.current, introT, { kid: kidStyle.current, time });
     });
 
+    // The scene is drawn twice as wide as the swing set's box, and taller below
+    // it, so the characters can walk in from well outside it. The overflow is
+    // pulled back with negative margins (layout keeps the old 320×260 box) and
+    // faded out toward the edges, so they come out of the dark rather than
+    // through the side of an invisible rectangle.
     const canvas = <canvas
       ref={canvasRef}
-      width={320}
-      height={260}
+      width={SCENE_W}
+      height={SCENE_H}
       aria-hidden="true"
       data-swing-scene="pixel-3d"
-      className="block w-full h-auto select-none pointer-events-none"
-      style={{ imageRendering: 'pixelated' }}
+      className="block h-auto max-w-none select-none pointer-events-none"
+      style={{
+        imageRendering: 'pixelated',
+        width: '200%',
+        marginLeft: '-50%',
+        marginBottom: `${-((SCENE_H - 260) / SCENE_W) * 200}%`,
+        maskImage: FADE,
+        WebkitMaskImage: FADE,
+        maskComposite: 'intersect',
+        WebkitMaskComposite: 'source-in',
+      }}
     />;
 
     if (!interactive) return <div className={className} aria-hidden="true">{canvas}</div>;

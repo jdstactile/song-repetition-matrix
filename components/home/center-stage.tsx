@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useDialKit } from 'dialkit';
 import { useWork, useWritings } from '@/components/content-provider';
-import { scrambleReveal } from '@/lib/scramble';
+import { QUOTE_INTROS, QuoteWords, ScrambleQuote, type QuoteIntro, type QuoteSegment } from './quote-words';
 import { SwingSet, type SwingSetHandle } from './swing-set';
+import { KID_STYLES, type KidStyle } from './swing-scene';
 import type { SwingGame } from './swing-game/use-swing-game';
 import { GameHud } from './swing-game/game-hud';
 import { GameResults } from './swing-game/game-results';
@@ -12,15 +13,20 @@ import { WarmupDots } from './swing-game/warmup-dots';
 import { DitherReveal } from './dither-reveal';
 import { SiteLink } from '@/components/site-link';
 import { BRAND } from '@/lib/brand';
+import { useSiteRevealed } from '@/components/site-loader';
 import { LeanText } from '@/components/lean-text';
 import { CircleButton } from '@/components/circle-button';
+
+// The swing's walk-in plays once per page load; coming back to the homepage
+// later shows it already swinging (the dial's Replay plays it again).
+let swingWalkedIn = false;
 
 export type HoverTarget = null | 'about' | 'photography' | 'writings';
 
 // The hero quote, split so the three theme words become nav links: life + joy
 // open About, service opens Work. Joined, the segments equal the full quote —
-// kept as one source of truth so the scramble reveal animates the exact text.
-const QUOTE_SEGMENTS: { t: string; href?: string }[] = [
+// kept as one source of truth so every intro animates the exact text.
+const QUOTE_SEGMENTS: QuoteSegment[] = [
   { t: 'i awoke and saw that ' },
   { t: 'life', href: '/about' },
   { t: ' was ' },
@@ -115,7 +121,13 @@ export function CenterStage({
   // size, measure, leading and spacing live in a folder per face because each
   // face needs its own (Geist Pixel's tight word spacing runs words together
   // in the others). Production renders the defaults: MC Delorme.
+  const [replay, setReplay] = useState(0);
   const q = useDialKit('Homepage Quote', {
+    // Entrance animation. Changing it, or Replay, plays it again.
+    intro: { type: 'select' as const, options: [...QUOTE_INTROS], default: 'type' },
+    replay: { type: 'action' as const, label: 'Replay intro' },
+    // The kid pushing the swing: three cuter looks, and the original.
+    kid: { type: 'select' as const, options: [...KID_STYLES], default: 'round' },
     face: { type: 'select' as const, options: Object.keys(QUOTE_FACES), default: 'MC Delorme' },
     kerning: { type: 'select' as const, options: ['auto', 'normal', 'none'], default: 'auto' },
     align: { type: 'select' as const, options: ['justify', 'left', 'center'], default: 'justify' },
@@ -127,7 +139,13 @@ export function CenterStage({
     serif: quoteFolder(QUOTE_METRICS.serif, true),
     cabinet: quoteFolder(QUOTE_METRICS.cabinet, true),
     delorme: quoteFolder(QUOTE_METRICS.delorme, true),
+  }, {
+    onAction: (path) => {
+      if (path === 'replay') setReplay((n) => n + 1);
+    },
   }) as unknown as {
+    intro: QuoteIntro;
+    kid: KidStyle;
     face: keyof typeof QUOTE_FACES;
     kerning: 'auto' | 'normal' | 'none';
     align: QuoteAlign;
@@ -140,19 +158,28 @@ export function CenterStage({
   const away = game.mode !== 'idle';
   const chromeCls = `transition-opacity duration-[450ms] ${away ? 'opacity-0 pointer-events-none' : ''}`;
 
-  const quoteRef = useRef<HTMLParagraphElement | null>(null);
-  const hasScrambled = useRef(false);
-  const [revealed, setRevealed] = useState(false);
+  // Scramble is the one intro that can't render the links while it runs, so it
+  // plays on flat text and hands over when it settles. Keyed by intro + replay
+  // so switching back to it in the dial plays it again.
+  const playKey = `${q.intro}-${replay}`;
+  const [scrambledFor, setScrambledFor] = useState<string | null>(null);
+  const scrambling = q.intro === 'scramble' && scrambledFor !== playKey;
+  // Hold the entrance until the first-load loader starts clearing, so it plays
+  // in view rather than behind the cover.
+  const play = useSiteRevealed();
 
-  // Scramble the quote once on first mount, then swap the flat text for the
-  // version whose theme words (life / service / joy) are green, clickable links.
+  // The swing comes in partway through the quote (CUE), so its walk-in
+  // overlaps the typing rather than waiting for it. Shown-for is the replay
+  // count it was revealed at, so Replay hides it and brings it in again, while
+  // switching the intro (quote only) leaves it up.
+  const [swingShownFor, setSwingShownFor] = useState<number | null>(null);
+  const swingShown = swingShownFor === replay;
+  const showSwing = () => setSwingShownFor(replay);
+  const [walkIn] = useState(() => !swingWalkedIn);
+  const walk = walkIn || replay > 0;
   useEffect(() => {
-    if (hasScrambled.current || !quoteRef.current) return;
-    hasScrambled.current = true;
-    scrambleReveal(quoteRef.current, QUOTE, 1.6, 0.2);
-    const t = setTimeout(() => setRevealed(true), 1900); // after the scramble settles (1.6s + 0.2s)
-    return () => clearTimeout(t);
-  }, []);
+    if (swingShown && walk) swingWalkedIn = true;
+  }, [swingShown, walk]);
 
   return (
     <div className="absolute inset-0">
@@ -163,7 +190,6 @@ export function CenterStage({
         hidden={hoverTarget !== null}
       >
         <p
-          ref={quoteRef}
           suppressHydrationWarning
           inert={away}
           className={`hero-quote ${chromeCls}`}
@@ -191,26 +217,37 @@ export function CenterStage({
             fontFeatureSettings: `'salt' ${q.stylisticAlts ? 'on' : 'off'}`,
           }}
         >
-          {revealed
-            ? QUOTE_SEGMENTS.map((s, i) =>
-                s.href ? (
-                  <SiteLink
-                    key={i}
-                    href={s.href}
-                    className="text-[var(--q-link)] transition-colors hover:text-white"
-                  >
-                    <LeanText text={s.t} />
-                  </SiteLink>
-                ) : (
-                  <span key={i}>{s.t}</span>
-                ),
-              )
-            : QUOTE}
+          {scrambling && !play ? (
+            <span className="invisible">{QUOTE}</span>
+          ) : scrambling ? (
+            <ScrambleQuote
+              key={playKey}
+              text={QUOTE}
+              onDone={() => setScrambledFor(playKey)}
+              onCue={showSwing}
+            />
+          ) : (
+            <QuoteWords
+              key={q.intro === 'scramble' ? 'settled' : playKey}
+              segments={QUOTE_SEGMENTS}
+              intro={q.intro === 'scramble' ? 'none' : q.intro}
+              play={play}
+              onCue={showSwing}
+            />
+          )}
         </p>
         <div
-          className={`absolute w-[88vw] md:w-[62vw] max-w-[720px] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${game.mode === 'playing' ? 'scale-[1.08]' : ''}`}
+          key={replay}
+          className={`absolute w-[88vw] md:w-[62vw] max-w-[720px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] ${game.mode === 'playing' ? 'scale-[1.08]' : ''} ${swingShown ? '' : 'pointer-events-none opacity-0'}`}
         >
-          <SwingSet ref={swingRef} interactive onTap={game.onTap} className="relative block w-full h-auto" />
+          <SwingSet
+            ref={swingRef}
+            interactive
+            onTap={game.onTap}
+            intro={walk ? (swingShown ? 'play' : 'hold') : 'off'}
+            kid={q.kid}
+            className="relative block w-full h-auto"
+          />
           {game.mode === 'idle' && <WarmupDots count={game.warm} />}
         </div>
       </div>
