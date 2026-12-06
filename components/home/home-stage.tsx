@@ -6,6 +6,7 @@ import { CenterStage } from './center-stage';
 import { LeanLabel, LeanSwapText } from '@/components/lean-text';
 import type { SwingSetHandle } from './swing-set';
 import { useSwingGame } from './swing-game/use-swing-game';
+import { CircleButton } from '@/components/circle-button';
 
 const INSTAGRAM = 'https://www.instagram.com/joyingntravelling/';
 
@@ -19,7 +20,8 @@ export function HomeStage() {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-black text-white">
-      {/* Nav — plain links; no hover preview */}
+      {/* Nav — plain links; no hover preview. Phones swap the two text links
+          for BACK-style discs (INSTA / CASES) either side of the logo. */}
       <nav
         inert={away}
         className={`fixed top-[calc(1.5rem+var(--sat))] left-0 right-0 z-50 flex items-center justify-between pl-[calc(2rem+var(--sal))] pr-[calc(2rem+var(--sar))] text-sm font-sans ${chromeCls}`}
@@ -28,22 +30,24 @@ export function HomeStage() {
           href={INSTAGRAM}
           target="_blank"
           rel="noopener noreferrer"
-          className={linkCls}
+          className={`${linkCls} hidden md:inline`}
         >
           <LeanLabel>Photography</LeanLabel>
         </a>
+        <CircleButton label="INSTA" arcText="PHOTOGRAPHY ON INSTAGRAM" href={INSTAGRAM} external labelColor="#FFFFFF" className="md:hidden" />
         <SiteLink href="/about" className={linkCls} aria-label="Joy Sengupta">
           {/* Logo on mobile, name on desktop — the name turns over to “About Me” on hover and leans */}
           <img src="/icon.svg" alt="Joy Sengupta" className="w-10 h-10 md:hidden" />
-          <LeanSwapText
-            label="Joy Sengupta"
-            hoverLabel="About Me"
-            className="hidden md:inline-block"
-          />
+          {/* Wrapped: LeanSwapText's own inline-block would beat a passed
+              `hidden`, leaving the name showing under the logo on phones. */}
+          <span className="hidden md:inline-block">
+            <LeanSwapText label="Joy Sengupta" hoverLabel="About Me" />
+          </span>
         </SiteLink>
-        <SiteLink href="/writings" className={linkCls}>
+        <SiteLink href="/writings" className={`${linkCls} hidden md:inline`}>
           <LeanLabel>Writings</LeanLabel>
         </SiteLink>
+        <CircleButton label="CASES" arcText="CASE STUDIES & WRITINGS" href="/writings" labelColor="#FFFFFF" className="md:hidden" />
       </nav>
 
       {/* Rotated copyright strip on the left edge */}

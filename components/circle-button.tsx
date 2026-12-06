@@ -24,6 +24,7 @@ export interface CircleButtonProps {
   external?: boolean; // render an <a target="_blank"> instead of a Next <Link>
   size?: number; // disc diameter in px — every button uses the default for a uniform size
   tone?: 'dark' | 'yellow'; // yellow = primary action: yellow disc at rest, dark label
+  labelColor?: string; // override the resting label colour (dark tone defaults to yellow)
   className?: string;
   onClick?: MouseEventHandler<HTMLElement>;
 }
@@ -43,6 +44,7 @@ export function CircleButton({
   external,
   size = 60,
   tone = 'dark',
+  labelColor,
   className = '',
   onClick,
 }: CircleButtonProps) {
@@ -87,7 +89,7 @@ export function CircleButton({
       <span
         aria-hidden
         className="inline-flex items-center gap-px font-mono font-bold uppercase transition-opacity duration-150 group-hover:opacity-0 group-active:opacity-0 group-focus-visible:opacity-0"
-        style={{ color: tone === 'yellow' ? DARK : YELLOW, fontSize: labelSize }}
+        style={{ color: labelColor ?? (tone === 'yellow' ? DARK : YELLOW), fontSize: labelSize }}
       >
         {short}
         {external && <ArrowUpRight strokeWidth={1} style={{ width: labelSize, height: labelSize }} />}

@@ -13,6 +13,7 @@ import { DitherReveal } from './dither-reveal';
 import { SiteLink } from '@/components/site-link';
 import { BRAND } from '@/lib/brand';
 import { LeanText } from '@/components/lean-text';
+import { CircleButton } from '@/components/circle-button';
 
 export type HoverTarget = null | 'about' | 'photography' | 'writings';
 
@@ -214,15 +215,16 @@ export function CenterStage({
         </div>
       </div>
 
-      {/* Preview Work — opens the full-screen work-preview reel */}
+      {/* Preview Work — opens the full-screen work-preview reel (a WORK disc on phones) */}
       <div
         inert={away}
         className={`fixed bottom-[calc(2rem+var(--sab))] left-1/2 -translate-x-1/2 z-30 text-sm font-sans ${chromeCls}`}
         hidden={hoverTarget !== null}
       >
-        <SiteLink href="/preview" className="text-white/90 hover:text-[#2CA152] transition-colors">
+        <SiteLink href="/preview" className="hidden md:inline text-white/90 hover:text-[#2CA152] transition-colors">
           <LeanText text="Preview Work" />
         </SiteLink>
+        <CircleButton label="WORK" arcText="PREVIEW WORK" href="/preview" labelColor={BRAND.green} className="md:hidden" />
       </div>
 
       {/* ABOUT preview — yellow pixel "about" + 6502 + swing set */}

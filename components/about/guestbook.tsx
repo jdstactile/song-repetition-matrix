@@ -8,6 +8,7 @@ import { NOTEBOOK_DEFAULTS, STAMP_DEFAULTS, type NotebookDesign, type StampDesig
 import { safeStampPosition } from '@/lib/guestbook/layout';
 import { MAX_PAGES, PAGE_CAPACITY, type Stamp } from '@/lib/guestbook/types';
 import type { Greeting } from '@/lib/guestbook/greetings';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const FG = '#EDEAE0';
 const MUTED = 'rgba(237,234,224,0.5)';
@@ -42,6 +43,10 @@ export function Guestbook({
 
   const paperRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
+  // Phones get one leaf at a time at full width: the whole spread at phone
+  // width left the stamps thumbnail-sized and the paper hard to aim at.
+  const isMobile = useIsMobile();
+  const [leaf, setLeaf] = useState<'left' | 'right'>('left');
 
   const load = useCallback(async (p: number) => {
     setLoading(true);
@@ -169,11 +174,26 @@ export function Guestbook({
   );
   const turn = useCallback(
     (dir: 'next' | 'prev') => {
-      if (dir === 'next' && page < maxBrowsablePage) turnTo(page + 1, dir);
-      if (dir === 'prev' && page > 1) turnTo(page - 1, dir);
+      if (turning) return;
+      // Single-leaf view: the inner edge slides to the facing leaf; the outer
+      // edge turns the page and lands on the leaf you'd read next.
+      if (isMobile) {
+        if (dir === 'next' && leaf === 'left') return setLeaf('right');
+        if (dir === 'prev' && leaf === 'right') return setLeaf('left');
+      }
+      if (dir === 'next' && page < maxBrowsablePage) {
+        turnTo(page + 1, dir);
+        if (isMobile) setLeaf('left');
+      }
+      if (dir === 'prev' && page > 1) {
+        turnTo(page - 1, dir);
+        if (isMobile) setLeaf('right');
+      }
     },
-    [maxBrowsablePage, page, turnTo],
+    [isMobile, leaf, maxBrowsablePage, page, turnTo, turning],
   );
+  const canTurnPrev = page > 1 || (isMobile && leaf === 'right');
+  const canTurnNext = page < maxBrowsablePage || (isMobile && leaf === 'left');
 
   // Find a usable landing page on first arrival. Ownership now comes directly
   // from the stored stamps, so unlike the old localStorage check it cannot go
@@ -236,8 +256,9 @@ export function Guestbook({
         onHover={(p) => canStamp && setHover(p)}
         onPress={(x, y) => void press(x, y)}
         onTurn={(dir) => turn(dir)}
-        canTurnPrev={page > 1}
-        canTurnNext={page < maxBrowsablePage}
+        canTurnPrev={canTurnPrev}
+        canTurnNext={canTurnNext}
+        view={isMobile ? leaf : 'spread'}
         overlay={
           loading ? (
             <p
@@ -356,7 +377,7 @@ export function Guestbook({
         <span>
           Page {page} of {maxBrowsablePage}
         </span>
-        <span>Tap or click the page edges to browse.</span>
+        <span>{isMobile ? 'Tap the page edges to browse.' : 'Tap or click the page edges to browse.'}</span>
       </div>
 
       {note && (
