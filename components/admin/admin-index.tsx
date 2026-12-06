@@ -6,6 +6,7 @@ const LABS = [
   { href: '/admin/work', title: 'Work', meta: 'Tag every piece for the Preview filter' },
   { href: '/admin/stamp-lab', title: 'Stamp lab', meta: 'Guestbook stamps + notebook' },
   { href: '/admin/ui', title: 'Component lab', meta: 'JdS System · every Base UI component' },
+  { href: '/admin/dial-lab', title: 'Dial lab', meta: 'Rotary picker for tabs + filters' },
   { href: '/admin/glitch-lab', title: 'Glitch lab', meta: 'Glitch page loaders' },
   { href: '/admin/swing-lab', title: 'Swing lab', meta: 'LCD swinger silhouettes' },
   { href: '/admin/tube-lab', title: 'Tube lab', meta: 'Rigged neon tube' },
