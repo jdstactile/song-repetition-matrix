@@ -60,6 +60,12 @@ export type ArcDialProps<V extends string> = {
    */
   flipPad?: number;
   /**
+   * Lay it out flat: a straight ruler that slides under the needle instead of
+   * a wheel turning. `radius` is ignored; `flip` still picks which way the
+   * ticks hang (and `flipPad` still sets the room above).
+   */
+  straight?: boolean;
+  /**
    * Rest quietly: when nobody is hovering, focusing or turning it, the dial
    * dims and the pill behind the current label fades away (default true).
    */
@@ -174,6 +180,7 @@ export function ArcDial<V extends string>({
   fade = ARC_DIAL_DEFAULTS.fade,
   flip = false,
   flipPad = FLIP_PAD,
+  straight = false,
   idleDim = true,
   className,
   style,
@@ -219,22 +226,30 @@ export function ArcDial<V extends string>({
 
   // Tall enough to show the rim down to where the edge fade has taken it.
   const height = useMemo(() => {
-    if (flip) return top + TICK_TOP + LABEL_IN + PILL_H / 2 + 14;
+    if (flip || straight) return top + TICK_TOP + LABEL_IN + PILL_H / 2 + 14;
     const half = Math.min(width * (0.5 - fade * 0.5), R * 0.9);
     const sag = R - Math.sqrt(R * R - half * half);
     return Math.round(clamp(TICK_TOP + LABEL_IN + PILL_H / 2 + sag + 4, TICK_TOP + LABEL_IN + PILL_H, 220));
-  }, [width, fade, R, flip, top]);
+  }, [width, fade, R, flip, straight, top]);
+
+  // Where a mark sits on the wheel (or ruler), `at` labels from the first.
+  const place = useCallback(
+    (at: number) => (straight ? `translateX(${(at * spacing).toFixed(2)}px)` : `rotate(${at * stepDeg * dir}deg)`),
+    [straight, spacing, stepDeg, dir],
+  );
 
   // Ticks run a couple of labels past both ends so the wheel reads as a
-  // continuous rim rather than a strip that stops.
+  // continuous rim rather than a strip that stops. A straight ruler doesn't
+  // fall away round a curve, so its ticks run on to the faded sides instead.
+  const extra = straight ? Math.ceil(width / 2 / spacing) + 1 : 2;
   const ticks = useMemo(() => {
-    const out: { a: number; major: boolean; inside: boolean }[] = [];
-    for (let k = -2 * tps; k <= (max + 2) * tps; k++) {
+    const out: { at: number; major: boolean; inside: boolean }[] = [];
+    for (let k = -extra * tps; k <= (max + extra) * tps; k++) {
       const at = k / tps;
-      out.push({ a: at * stepDeg * dir, major: k % tps === 0, inside: at >= -0.001 && at <= max + 0.001 });
+      out.push({ at, major: k % tps === 0, inside: at >= -0.001 && at <= max + 0.001 });
     }
     return out;
-  }, [tps, max, stepDeg, dir]);
+  }, [tps, max, extra]);
 
   // ---- per-frame DOM -------------------------------------------------------
   const pos = useMotionValue(committed);
@@ -247,7 +262,10 @@ export function ArcDial<V extends string>({
 
   const paint = useCallback(
     (p: number) => {
-      if (wheelRef.current) wheelRef.current.style.transform = `rotate(${(-p * stepDeg * dir).toFixed(3)}deg)`;
+      if (wheelRef.current)
+        wheelRef.current.style.transform = straight
+          ? `translateX(${(-p * spacing).toFixed(2)}px)`
+          : `rotate(${(-p * stepDeg * dir).toFixed(3)}deg)`;
       for (let i = 0; i < n; i++) {
         const prox = Math.max(0, 1 - Math.abs(i - p));
         const label = textRefs.current[i];
@@ -270,7 +288,7 @@ export function ArcDial<V extends string>({
         pill.style.opacity = clamp((1 - between * 0.45) * squeeze, 0, 1).toFixed(3);
       }
     },
-    [n, max, stepDeg, dir],
+    [n, max, stepDeg, dir, straight, spacing],
   );
 
   // Measure label widths for the pill (re-run once webfonts land).
@@ -564,7 +582,7 @@ export function ArcDial<V extends string>({
   // flipped) fades too, so a dial given less height than its arc needs trails
   // off rather than being cut on a hard line. Flipped, the fade never reaches
   // past the pad, so a dial etched into a top edge keeps its centre ticks crisp.
-  const edgeFade = flip ? Math.min(EDGE_FADE, top) : EDGE_FADE;
+  const edgeFade = straight ? 0 : flip ? Math.min(EDGE_FADE, top) : EDGE_FADE;
   const mask = `linear-gradient(90deg, transparent, #000 ${fade * 100}%, #000 ${100 - fade * 100}%, transparent), linear-gradient(${flip ? '0deg' : '180deg'}, #000 calc(100% - ${edgeFade}px), transparent)`;
 
   return (
@@ -634,24 +652,26 @@ export function ArcDial<V extends string>({
       </div>
 
       {/* The wheel: a zero-size pivot at the centre of the circle, below the
-          component (above it when flipped). Every mark is a spoke rotated off it. */}
+          component (above it when flipped). Every mark is a spoke rotated off it.
+          Straight, the pivot sits on the rim under the needle and every mark
+          is shifted along instead. */}
       <div
         ref={wheelRef}
         className="absolute left-1/2"
-        style={{ top: top + TICK_TOP + (flip ? -R : R), width: 0, height: 0, willChange: 'transform' }}
+        style={{ top: top + TICK_TOP + (straight ? 0 : flip ? -R : R), width: 0, height: 0, willChange: 'transform' }}
       >
         {/* Idle dims the ticks and the other labels; the current label and
             the needle stay at full strength so the pick still reads. */}
         <div className="absolute left-0 top-0" style={{ opacity: sleeping ? IDLE_OPACITY : 1, transition: IDLE_EASE }}>
         {ticks.map((t, k) => (
-          <div key={k} aria-hidden className="absolute" style={{ left: 0, top: 0, transform: `rotate(${t.a}deg)` }}>
+          <div key={k} aria-hidden className="absolute" style={{ left: 0, top: 0, transform: place(t.at) }}>
             <div
               className="absolute rounded-full bg-white"
               style={{
                 left: t.major ? -1 : -0.75,
                 // Rim-aligned either way: the ticks' ends line up on the edge
                 // nearest the needle.
-                top: flip ? R : -R,
+                top: straight ? 0 : flip ? R : -R,
                 width: t.major ? 2 : 1.5,
                 height: t.major ? MAJOR_LEN : MINOR_LEN,
                 opacity: t.inside ? (t.major ? 0.6 : 0.32) : 0.14,
@@ -664,7 +684,7 @@ export function ArcDial<V extends string>({
         {items.map((it, i) => {
           const selected = i === near;
           return (
-            <div key={it.value} className="absolute" style={{ left: 0, top: 0, transform: `rotate(${i * stepDeg * dir}deg)` }}>
+            <div key={it.value} className="absolute" style={{ left: 0, top: 0, transform: place(i) }}>
               <button
                 ref={(el) => {
                   labelRefs.current[i] = el;
@@ -686,7 +706,7 @@ export function ArcDial<V extends string>({
                 className="absolute flex cursor-pointer items-center justify-center rounded-full outline-none before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-white/70"
                 style={{
                   left: 0,
-                  top: flip ? labelR : -labelR,
+                  top: straight ? LABEL_IN : flip ? labelR : -labelR,
                   height: PILL_H,
                   padding: `0 ${PILL_PAD}px`,
                   transform: 'translate(-50%, -50%)',

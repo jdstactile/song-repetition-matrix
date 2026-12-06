@@ -257,10 +257,12 @@ export function WritingsIndex({ writings }: { writings: WritingListItem[] }) {
           aria-label="Writings"
           idBase={DIAL_ID}
           flip
-          // Etched into the very top on wider screens. On phones the BACK disc
-          // owns the top-left corner and would cover Thoughts, so the needle
-          // drops below it while the arc's ends still rise off the top.
-          flipPad={narrow ? 72 : 4}
+          straight
+          // On wider screens the ruler sits level with the BACK disc: needle
+          // top to label bottom (top+6 … top+60) centres on the disc's middle,
+          // 50px down (20px inset + 60px disc / 2). On phones the disc owns the
+          // top-left corner and would cover Thoughts, so the ruler drops below it.
+          flipPad={narrow ? 72 : 17}
           className="pointer-events-auto max-w-4xl"
         />
       </div>

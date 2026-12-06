@@ -55,6 +55,7 @@ type Opts = {
   sound: boolean;
   haptics: boolean;
   flip: boolean;
+  straight: boolean;
   accent: string;
 };
 
@@ -70,6 +71,7 @@ const DEFAULTS: Opts = {
   sound: ARC_DIAL_DEFAULTS.sound,
   haptics: ARC_DIAL_DEFAULTS.haptics,
   flip: false,
+  straight: false,
   accent: ARC_DIAL_DEFAULTS.accent,
 };
 
@@ -96,6 +98,7 @@ export function DialLab() {
     sound: opts.sound,
     haptics: opts.haptics,
     flip: opts.flip,
+    straight: opts.straight,
     accent: opts.accent,
   };
   const current = items.find((it) => it.value === value);
@@ -172,6 +175,10 @@ export function DialLab() {
             <Switch.Row>
               <Switch.Root checked={opts.flip} onCheckedChange={(v) => set('flip', v)} />
               <Switch.Label>Flip (hang from above)</Switch.Label>
+            </Switch.Row>
+            <Switch.Row>
+              <Switch.Root checked={opts.straight} onCheckedChange={(v) => set('straight', v)} />
+              <Switch.Label>Straight (flat ruler)</Switch.Label>
             </Switch.Row>
             <Switch.Row>
               <Switch.Root checked={opts.sound} onCheckedChange={(v) => set('sound', v)} />
