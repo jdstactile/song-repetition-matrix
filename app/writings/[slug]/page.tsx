@@ -4,6 +4,7 @@ import { getWriting, getWritingSlugs } from '@/lib/content';
 import { LOCAL_ARTICLES } from '@/components/writings/local-articles';
 import { readArticleOverlay } from '@/lib/content/editable';
 import { ArticleMarkdown } from '@/components/content/markdown';
+import { LeanLabel } from '@/components/lean-text';
 
 const BG = '#0B0B0B';
 const FG = '#EDEAE0';
@@ -51,7 +52,7 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
               <ul className="space-y-3">
                 {overlay.references.map((ref) => (
                   <li key={ref.label}>
-                    <a href={ref.href} className="font-sans underline underline-offset-4 decoration-1 hover:opacity-70 transition-opacity" style={{ textDecorationColor: RULE }}>{ref.label}</a>
+                    <a href={ref.href} className="font-sans underline underline-offset-4 decoration-1 transition-colors hover:text-[#2CA152]" style={{ textDecorationColor: RULE }}><LeanLabel>{ref.label}</LeanLabel></a>
                   </li>
                 ))}
               </ul>
@@ -130,10 +131,10 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
                 <li key={ref.label}>
                   <a
                     href={ref.href}
-                    className="font-sans underline underline-offset-4 decoration-1 hover:opacity-70 transition-opacity"
+                    className="font-sans underline underline-offset-4 decoration-1 transition-colors hover:text-[#2CA152]"
                     style={{ textDecorationColor: RULE }}
                   >
-                    {ref.label}
+                    <LeanLabel>{ref.label}</LeanLabel>
                   </a>
                 </li>
               ))}

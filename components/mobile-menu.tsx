@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Music } from 'lucide-react';
+import { LeanLabel } from '@/components/lean-text';
 interface MobileMenuProps {
   onExplore: () => void;
   toolbarColor?: string;
@@ -39,31 +40,31 @@ export function MobileMenu({ onExplore, toolbarColor }: MobileMenuProps) {
               href="https://www.instagram.com/joyingntravelling/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-2xl font-sans text-white/70 hover:text-white transition-colors"
+              className="text-2xl font-sans text-white/70 hover:text-[#2CA152] transition-colors"
             >
-              Photography
+              <LeanLabel>Photography</LeanLabel>
             </a>
             <a
               href="https://www.threads.com/@joydeep.roni"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-2xl font-sans text-white/70 hover:text-white transition-colors"
+              className="text-2xl font-sans text-white/70 hover:text-[#2CA152] transition-colors"
             >
-              Threads
+              <LeanLabel>Threads</LeanLabel>
             </a>
             <a
               href="https://www.linkedin.com/in/joydeeproni/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-2xl font-sans text-white/70 hover:text-white transition-colors"
+              className="text-2xl font-sans text-white/70 hover:text-[#2CA152] transition-colors"
             >
-              LinkedIn
+              <LeanLabel>LinkedIn</LeanLabel>
             </a>
             <Link
               href="/preview"
-              className="text-2xl font-sans text-white/70 hover:text-white transition-colors"
+              className="text-2xl font-sans text-white/70 hover:text-[#2CA152] transition-colors"
             >
-              Work
+              <LeanLabel>Work</LeanLabel>
             </Link>
 
             <div className="w-12 h-px bg-white/10 my-2" />

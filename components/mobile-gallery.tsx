@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink } from 'lucide-react';
 import { CircleButton, circleTexts } from '@/components/circle-button';
+import { LeanText } from '@/components/lean-text';
 
 interface GalleryItem {
   src: string;
@@ -86,9 +87,9 @@ function GalleryContent({ items, onClose }: { items: GalleryItem[]; onClose: () 
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs font-sans text-white/30 hover:text-white/60 transition-colors px-1 pt-1 pb-1"
+                    className="flex items-center gap-1 text-xs font-sans text-white/30 hover:text-[#2CA152] transition-colors px-1 pt-1 pb-1"
                   >
-                    {item.title || 'Visit'} <ExternalLink className="w-3 h-3" />
+                    <LeanText text={item.title || 'Visit'} /> <ExternalLink className="w-3 h-3" />
                   </a>
                 ) : null}
               </div>

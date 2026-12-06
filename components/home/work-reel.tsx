@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useWork } from '@/components/content-provider';
 import { WorkMarquee } from '@/components/home/work-marquee';
-import { ScrambleText } from '@/components/scramble-swap-text';
+import { LeanText } from '@/components/lean-text';
 import type { WorkKind } from '@/lib/content/types';
 import { WORK_KINDS } from '@/lib/work/kinds';
 
@@ -54,7 +54,7 @@ export function WorkReel() {
                 active ? 'text-white/90' : 'text-white/40'
               }`}
             >
-              <ScrambleText label={label} />
+              <LeanText text={label} />
             </button>
           );
         })}

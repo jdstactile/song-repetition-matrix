@@ -120,6 +120,26 @@
   border-radius: var(--radius-s);
 }
 
+/* Type lab stage: the public site's own canvas, face and ink, so a specimen is
+   judged as it would ship rather than against the lab chrome. Size comes from
+   the dial, inline. */
+.type-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 14rem;
+  padding: var(--space-l) var(--space-m);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Galeria', sans-serif;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-align: center;
+  user-select: none;
+}
+
 .lab-pre {
   overflow-x: auto;
   border-radius: var(--radius-s);

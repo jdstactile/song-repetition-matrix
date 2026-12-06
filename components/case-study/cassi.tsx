@@ -13,6 +13,7 @@ import { HighlightBanner } from './shared/highlight-banner';
 import { FaqAccordion } from './shared/faq-accordion';
 import { CaseCredits, SEP } from './shared/case-credits';
 import { JOY } from './team';
+import { LeanLabel } from '@/components/lean-text';
 
 // Cassi — Apple-Books-style scroll case study. Keeps the standard chrome (back
 // link and case nav come from the page; collapsed title + right rail are here).
@@ -222,9 +223,9 @@ export function Cassi() {
                   href="https://cassihome.com/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-1 underline-offset-4 transition-colors hover:text-[#EDEAE0]"
+                  className="underline decoration-1 underline-offset-4 transition-colors hover:text-[#2CA152]"
                 >
-                  Cassi Home
+                  <LeanLabel>Cassi Home</LeanLabel>
                 </a>
                 {SEP}2025
               </>

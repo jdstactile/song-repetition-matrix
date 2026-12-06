@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
 import { MobileGallery } from './mobile-gallery';
+import { LeanText } from '@/components/lean-text';
 
 interface Experiment {
   src: string;
@@ -167,9 +168,9 @@ export function ExperimentsLink() {
             <div key={captionKey} className="flex flex-col items-center gap-2 animate-caption-fade">
               <p className="text-base font-sans text-white/70 text-center max-w-lg">{EXPERIMENTS[currentIndex].caption}</p>
               <a href={EXPERIMENTS[currentIndex].url} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-sm font-sans text-white/50 hover:text-white transition-colors"
+                className="flex items-center gap-1.5 text-sm font-sans text-white/50 hover:text-[#2CA152] transition-colors"
                 onClick={(e) => e.stopPropagation()}>
-                Visit {EXPERIMENTS[currentIndex].title} <ExternalLink className="w-3.5 h-3.5" />
+                <LeanText text={`Visit ${EXPERIMENTS[currentIndex].title}`} /> <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>

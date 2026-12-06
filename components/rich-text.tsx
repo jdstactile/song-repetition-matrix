@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ScrollFade } from './scroll-fade';
 import type { Para } from '@/lib/content/types';
 import { InlinePixelArt } from '@/components/about/inline-pixel-art';
+import { LeanLabel } from '@/components/lean-text';
 
 // Renders the About essay paragraphs. A paragraph is plain text, or a run of
 // segments where a segment can be an inline link. Each paragraph brightens as it
@@ -31,9 +32,9 @@ export function RichText({ paras, reveal = true }: { paras?: Para[]; reveal?: bo
                       href={seg.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="underline underline-offset-4 decoration-1 hover:opacity-70 transition-opacity"
+                      className="underline underline-offset-4 decoration-1 transition-colors hover:text-[#2CA152]"
                     >
-                      {seg.text}
+                      <LeanLabel>{seg.text}</LeanLabel>
                     </a>
                   ),
                 )}
