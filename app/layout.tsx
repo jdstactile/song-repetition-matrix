@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { GeistSans } from 'geist/font/sans'
+import { GeistSerif } from 'geist/font/serif'
 import { Google_Sans_Flex } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { DialRoot } from 'dialkit'
@@ -108,13 +109,14 @@ export default async function RootLayout({
 }>) {
   const work = getWork()
   const writings = getWritingsNav()
-  // Both of these exist only to expose CSS variables the guestbook stamps use.
-  // Neither sets the body font — the site's sans stays Galeria.
+  // These exist only to expose CSS variables the guestbook stamps use.
+  // None sets the body font — the site's sans stays Galeria.
   //   --font-geist-sans        Cyrillic + Vietnamese greetings
   //   --font-google-sans-flex  the passport/globe stamp styles, which lean on its
   //                            wdth axis (112 for HELLO, 39–50 for the meta rows)
+  //   --font-geist-serif       one of the heading-face variants (globals.css)
   return (
-    <html lang="en" className={`${GeistSans.variable} ${googleSansFlex.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistSerif.variable} ${googleSansFlex.variable}`}>
       <body className="font-sans antialiased min-h-dvh">
         <Providers>
           <ContentProvider work={work} writings={writings}>

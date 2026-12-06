@@ -31,6 +31,68 @@ const QUOTE_SEGMENTS: { t: string; href?: string }[] = [
 ];
 const QUOTE = QUOTE_SEGMENTS.map((s) => s.t).join('');
 const GREEN = BRAND.green;
+
+// Hero quote face options (dev dial). Geist Serif comes from next/font in
+// app/layout.tsx; Cabinet Grotesk and MC Delorme are registered in app/globals.css.
+type QuoteFaceKey = 'pixel' | 'serif' | 'cabinet' | 'delorme';
+type QuoteAlign = 'justify' | 'left' | 'center';
+type QuoteMetrics = {
+  sizeVw: number;
+  maxWidth: number; // ch
+  lineHeight: number;
+  letterSpacing: number;
+  wordSpacing: number;
+  // Portrait screens (phones, upright tablets) have room for more, bigger lines,
+  // so they get their own size and measure. Size is the smaller of the vw and vh
+  // values, so a wide portrait tablet doesn't run the quote off the screen.
+  portraitSizeVw: number;
+  portraitMaxVh: number;
+  portraitMaxWidth: number; // ch, capped at 90vw
+  portraitAlign: QuoteAlign;
+};
+const QUOTE_FACES = {
+  'Geist Pixel': { key: 'pixel', family: "'Geist Pixel', monospace", weight: 400, transform: 'lowercase' },
+  'Geist Serif': { key: 'serif', family: "var(--font-geist-serif), 'Times New Roman', serif", weight: 400, transform: 'lowercase' },
+  'Cabinet Grotesk': { key: 'cabinet', family: "'Cabinet Grotesk', sans-serif", weight: 900, transform: 'uppercase' },
+  'MC Delorme': { key: 'delorme', family: "'MC Delorme', sans-serif", weight: 400, transform: 'uppercase' },
+} as const satisfies Record<string, { key: QuoteFaceKey; family: string; weight: number; transform: 'lowercase' | 'uppercase' }>;
+const QUOTE_METRICS: Record<QuoteFaceKey, QuoteMetrics> = {
+  // The original tuning; portrait matches landscape.
+  pixel: {
+    sizeVw: 13.4, maxWidth: 16, lineHeight: 1.06, letterSpacing: -0.025, wordSpacing: -0.2,
+    portraitSizeVw: 13.4, portraitMaxVh: 100, portraitMaxWidth: 16, portraitAlign: 'justify',
+  },
+  // Measured at 1440px for three well-filled lines; maxWidth is the 90vw column
+  // in this face's ch.
+  serif: {
+    sizeVw: 8.4, maxWidth: 19.5, lineHeight: 1, letterSpacing: -0.03, wordSpacing: 0,
+    portraitSizeVw: 14, portraitMaxVh: 10, portraitMaxWidth: 60, portraitAlign: 'left',
+  },
+  // Cabinet and Delorme landscape: Joy's dial tuning (bigger, narrower).
+  // Portrait: full-width, left-aligned, sized at 430px so long words fill a line.
+  cabinet: {
+    sizeVw: 10.5, maxWidth: 13, lineHeight: 0.8, letterSpacing: -0.01, wordSpacing: 0.12,
+    portraitSizeVw: 15, portraitMaxVh: 10.5, portraitMaxWidth: 60, portraitAlign: 'left',
+  },
+  delorme: {
+    sizeVw: 8, maxWidth: 13, lineHeight: 0.83, letterSpacing: 0, wordSpacing: 0.1,
+    portraitSizeVw: 16, portraitMaxVh: 11, portraitMaxWidth: 60, portraitAlign: 'left',
+  },
+};
+// One dial folder per face, seeded from QUOTE_METRICS.
+type Slider = [number, number, number, number];
+const quoteFolder = (m: QuoteMetrics, collapsed: boolean) => ({
+  ...(collapsed ? { _collapsed: true } : {}),
+  sizeVw: [m.sizeVw, 2, 20, 0.05] as Slider,
+  maxWidth: [m.maxWidth, 8, 60, 0.5] as Slider, // characters per line (ch) — locks line breaks across widths
+  lineHeight: [m.lineHeight, 0.6, 2, 0.01] as Slider,
+  letterSpacing: [m.letterSpacing, -0.15, 0.4, 0.005] as Slider,
+  wordSpacing: [m.wordSpacing, -0.4, 1.5, 0.01] as Slider,
+  portraitSizeVw: [m.portraitSizeVw, 5, 30, 0.25] as Slider,
+  portraitMaxVh: [m.portraitMaxVh, 3, 100, 0.25] as Slider,
+  portraitMaxWidth: [m.portraitMaxWidth, 8, 60, 0.5] as Slider,
+  portraitAlign: { type: 'select' as const, options: ['justify', 'left', 'center'], default: m.portraitAlign },
+});
 const YELLOW = '#F2E30C';
 
 export function CenterStage({
@@ -47,29 +109,32 @@ export function CenterStage({
   const WORK_ITEMS = useWork();
   const WRITINGS = useWritings();
 
-  // Hero quote typography — live dialkit panel (dev only). Defaults are the
-  // values tuned for Geist Pixel.
-  const q = useDialKit('Homepage Quote · Geist Pixel', {
-    sizeVw: [13.4, 2, 20, 0.05],
-    maxWidth: [16, 8, 40, 0.5], // characters per line (ch) — locks line breaks across widths
-    lineHeight: [1.06, 0.6, 2, 0.01],
-    letterSpacing: [-0.025, -0.15, 0.4, 0.005],
-    wordSpacing: [-0.2, -0.4, 1.5, 0.01],
+  // Hero quote typography — live dialkit panel (dev only). Four face options;
+  // size, measure, leading and spacing live in a folder per face because each
+  // face needs its own (Geist Pixel's tight word spacing runs words together
+  // in the others). Production renders the defaults: MC Delorme.
+  const q = useDialKit('Homepage Quote', {
+    face: { type: 'select' as const, options: Object.keys(QUOTE_FACES), default: 'MC Delorme' },
     kerning: { type: 'select' as const, options: ['auto', 'normal', 'none'], default: 'auto' },
     align: { type: 'select' as const, options: ['justify', 'left', 'center'], default: 'justify' },
     stylisticAlts: true, // 'salt'
-    color: GREEN,
+    // Body white, the three linked words (life / service / joy) green.
+    color: '#FFFFFF',
+    linkColor: GREEN,
+    pixel: quoteFolder(QUOTE_METRICS.pixel, false),
+    serif: quoteFolder(QUOTE_METRICS.serif, true),
+    cabinet: quoteFolder(QUOTE_METRICS.cabinet, true),
+    delorme: quoteFolder(QUOTE_METRICS.delorme, true),
   }) as unknown as {
-    sizeVw: number;
-    maxWidth: number;
-    lineHeight: number;
-    letterSpacing: number;
-    wordSpacing: number;
+    face: keyof typeof QUOTE_FACES;
     kerning: 'auto' | 'normal' | 'none';
-    align: 'justify' | 'left' | 'center';
+    align: QuoteAlign;
     stylisticAlts: boolean;
     color: string;
-  };
+    linkColor: string;
+  } & Record<QuoteFaceKey, QuoteMetrics>;
+  const qFace = QUOTE_FACES[q.face] ?? QUOTE_FACES['MC Delorme'];
+  const qm = q[qFace.key];
   const away = game.mode !== 'idle';
   const chromeCls = `transition-opacity duration-[450ms] ${away ? 'opacity-0 pointer-events-none' : ''}`;
 
@@ -78,7 +143,7 @@ export function CenterStage({
   const [revealed, setRevealed] = useState(false);
 
   // Scramble the quote once on first mount, then swap the flat text for the
-  // version whose theme words (life / service / joy) are white, clickable links.
+  // version whose theme words (life / service / joy) are green, clickable links.
   useEffect(() => {
     if (hasScrambled.current || !quoteRef.current) return;
     hasScrambled.current = true;
@@ -89,7 +154,7 @@ export function CenterStage({
 
   return (
     <div className="absolute inset-0">
-      {/* HERO — green pixel quote behind the swinging swing set. Stays visible
+      {/* HERO — white quote (green links) behind the swinging swing set. Stays visible
           while the selected previews drop and stack on top. */}
       <div
         className="absolute inset-0 z-0 flex items-center justify-center px-6"
@@ -99,21 +164,27 @@ export function CenterStage({
           ref={quoteRef}
           suppressHydrationWarning
           inert={away}
-          className={chromeCls}
+          className={`hero-quote ${chromeCls}`}
           style={{
-            // Named directly: --font-pixel is Labor Union site-wide.
-            fontFamily: "'Geist Pixel', monospace",
+            fontFamily: qFace.family,
+            fontWeight: qFace.weight,
             color: q.color,
-            // Fluid size, bounded so phones and ultrawides don't hit extremes.
-            fontSize: `clamp(2.2rem, ${q.sizeVw}vw, 9rem)`,
-            // Width in ch tracks the font, so line breaks land identically at any width.
-            maxWidth: `min(90vw, ${q.maxWidth}ch)`,
-            lineHeight: q.lineHeight,
-            letterSpacing: `${q.letterSpacing}em`,
-            wordSpacing: `${q.wordSpacing}em`,
-            textAlign: q.align,
-            textTransform: 'lowercase',
-            fontWeight: 400,
+            ['--q-link' as string]: q.linkColor,
+            // Size, measure and alignment go through vars so .hero-quote in
+            // globals.css can swap in the portrait set with a media query (no
+            // hydration flash). Fluid size, bounded so phones and ultrawides
+            // don't hit extremes; width in ch tracks the font, so line breaks
+            // land identically at any width.
+            ['--q-size' as string]: `clamp(2.2rem, ${qm.sizeVw}vw, 9rem)`,
+            ['--q-measure' as string]: `min(90vw, ${qm.maxWidth}ch)`,
+            ['--q-align' as string]: q.align,
+            ['--q-size-p' as string]: `clamp(2.2rem, min(${qm.portraitSizeVw}vw, ${qm.portraitMaxVh}vh), 9rem)`,
+            ['--q-measure-p' as string]: `min(90vw, ${qm.portraitMaxWidth}ch)`,
+            ['--q-align-p' as string]: qm.portraitAlign,
+            lineHeight: qm.lineHeight,
+            letterSpacing: `${qm.letterSpacing}em`,
+            wordSpacing: `${qm.wordSpacing}em`,
+            textTransform: qFace.transform,
             fontKerning: q.kerning,
             fontFeatureSettings: `'salt' ${q.stylisticAlts ? 'on' : 'off'}`,
           }}
@@ -124,7 +195,7 @@ export function CenterStage({
                   <SiteLink
                     key={i}
                     href={s.href}
-                    className="text-white transition-colors hover:text-[#2CA152]"
+                    className="text-[var(--q-link)] transition-colors hover:text-white"
                   >
                     {s.t}
                   </SiteLink>
@@ -155,10 +226,10 @@ export function CenterStage({
 
       {/* ABOUT preview — yellow pixel "about" + 6502 + swing set */}
       <div className="absolute inset-0 z-20 flex items-center justify-center px-6 pointer-events-none" hidden={hoverTarget !== 'about'}>
-        <span className="font-pixel font-light leading-none select-none text-[15vw] md:text-[11vw]" style={{ color: YELLOW }}>
+        <span className="font-pixel display-heading font-light leading-none select-none text-[15vw] md:text-[11vw]" style={{ color: YELLOW }}>
           about
         </span>
-        <span className="absolute top-[20%] left-1/2 -translate-x-1/2 font-pixel font-light text-white text-[8vw] md:text-[4.5vw]">
+        <span className="absolute top-[20%] left-1/2 -translate-x-1/2 font-pixel display-heading font-light text-white text-[8vw] md:text-[4.5vw]">
           6502
         </span>
         <SwingSet className="absolute w-[46vw] max-w-[560px] h-auto" />
@@ -166,7 +237,7 @@ export function CenterStage({
 
       {/* PHOTOGRAPHY preview — yellow "snap!" behind a photo pile */}
       <div className="absolute inset-0 z-20 flex items-center justify-center px-6 pointer-events-none" hidden={hoverTarget !== 'photography'}>
-        <span className="font-pixel font-light text-[16vw] leading-none select-none" style={{ color: YELLOW }}>
+        <span className="font-pixel display-heading font-light text-[16vw] leading-none select-none" style={{ color: YELLOW }}>
           snap!
         </span>
         <div className="absolute inset-0 flex items-center justify-center px-6 pb-16">
@@ -198,7 +269,7 @@ export function CenterStage({
 
       {/* WRITINGS preview — big pixel word + post titles */}
       <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 px-6 pointer-events-none" hidden={hoverTarget !== 'writings'}>
-        <span className="font-pixel font-light text-white text-[15vw] md:text-[9vw] leading-none select-none">
+        <span className="font-pixel display-heading font-light text-white text-[15vw] md:text-[9vw] leading-none select-none">
           writings
         </span>
         <div className="flex flex-col items-center gap-1 font-sans text-white/60 text-lg md:text-xl">
